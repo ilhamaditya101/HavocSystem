@@ -546,9 +546,9 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             sender.sendMessage(msg("teleport.busy", "&cHavoc Teleport sedang berjalan."));
             return;
         }
-        List<String> messages = messages.getStringList("teleport.actionbar.messages");
-        if (messages.isEmpty()) messages = Arrays.asList("&6Incoming transmission...", "&fAll players are being summoned.", "&cPrepare for teleportation...");
-        final List<String> sequence = new ArrayList<>(messages);
+        List<String> actionbarMessages = this.messages.getStringList("teleport.actionbar.messages");
+        if (actionbarMessages.isEmpty()) actionbarMessages = Arrays.asList("&6Incoming transmission...", "&fAll players are being summoned.", "&cPrepare for teleportation...");
+        final List<String> sequence = new ArrayList<>(actionbarMessages);
         final List<Player> recipients = new ArrayList<>(Bukkit.getOnlinePlayers());
         if (recipients.isEmpty()) { sender.sendMessage(msg("teleport.no-players", "&cTidak ada player online.")); return; }
         teleportRunning = true;
