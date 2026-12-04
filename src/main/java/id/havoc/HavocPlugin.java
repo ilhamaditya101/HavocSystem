@@ -2,6 +2,7 @@ package id.havoc;
 
 import org.bukkit.*;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.boss.*;
 import org.bukkit.command.*;
 import org.bukkit.entity.*;
@@ -33,13 +34,35 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
     private long shopEndsAt = 0L;
     private BukkitTask shopTimerTask;
     private final Set<UUID> activeShopViewers = new HashSet<>();
-    private static final String MAIN_TITLE = "&0Havoc Hardcore System";
-    private static final String EVENT_TITLE = "&0Event";
-    private static final String ROLEPLAY_TITLE = "&0Roleplay";
-    private static final String EDITOR_TITLE = "&0Shop Editor - Input / Output";
+    private String mainTitle() { return msg("gui.main.title", "&0Havoc Hardcore System"); }
+    private String eventTitle() { return msg("gui.event.title", "&0Event"); }
+    private String editorTitle() { return msg("gui.shop-editor.title", "&0Shop Editor - Input / Output"); }
+
+    private FileConfiguration messages;
+    private void loadMessages() {
+        java.io.File file = new java.io.File(getDataFolder(), "message.yml");
+        if (!file.exists()) saveResource("message.yml", false);
+        messages = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file);
+    }
+    private String msg(String path, String fallback) {
+        return color(messages == null ? fallback : messages.getString(path, fallback));
+    }
+    private void playConfiguredSound(String path, Collection<? extends Player> players) {
+        String raw = getConfig().getString("sounds." + path + ".sound", "");
+        if (raw == null || raw.isBlank() || raw.equalsIgnoreCase("NONE")) return;
+        try {
+            Sound sound = Sound.valueOf(raw.toUpperCase(Locale.ROOT));
+            float volume = (float) getConfig().getDouble("sounds." + path + ".volume", 1.0);
+            float pitch = (float) getConfig().getDouble("sounds." + path + ".pitch", 1.0);
+            for (Player player : players) if (player.isOnline()) player.playSound(player.getLocation(), sound, volume, pitch);
+        } catch (IllegalArgumentException ex) {
+            getLogger().warning("Unknown sound at sounds." + path + ": " + raw);
+        }
+    }
 
     @Override public void onEnable() {
         saveDefaultConfig();
+        loadMessages();
         Objects.requireNonNull(getCommand("havoc")).setExecutor(this);
         Objects.requireNonNull(getCommand("havoc")).setTabCompleter(this);
         Objects.requireNonNull(getCommand("shop")).setExecutor(this);
@@ -63,7 +86,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         if (cmd.equals("shop")) {
             if (args.length > 0 && args[0].equalsIgnoreCase("stop")) {
                 if (!sender.hasPermission("havoc.admin")) {
-                    sender.sendMessage(color("&cKamu tidak punya izin."));
+                    sender.sendMessage(msg("commands.no-permission", "&cKamu tidak punya izin."));
                     return true;
                 }
                 stopShopEvent(sender);
@@ -71,26 +94,26 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             }
             if (args.length > 0 && args[0].equalsIgnoreCase("edit")) {
                 if (!sender.hasPermission("havoc.admin")) {
-                    sender.sendMessage(color("&cKamu tidak punya izin."));
+                    sender.sendMessage(msg("commands.no-permission", "&cKamu tidak punya izin."));
                     return true;
                 }
                 if (!(sender instanceof Player player)) {
-                    sender.sendMessage("Command ini hanya bisa digunakan pemain.");
+                    sender.sendMessage(msg("commands.player-only", "&cCommand ini hanya bisa digunakan pemain."));
                     return true;
                 }
                 openShopEditor(player);
                 return true;
             }
             if (args.length > 0) {
-                sender.sendMessage(color("&cPenggunaan: /shop, /shop edit, atau /shop stop"));
+                sender.sendMessage(msg("commands.shop-usage", "&cPenggunaan: /shop, /shop edit, atau /shop stop"));
                 return true;
             }
             if (!(sender instanceof Player player)) {
-                sender.sendMessage("Shop hanya bisa dibuka oleh pemain.");
+                sender.sendMessage(msg("commands.player-only", "&cShop hanya bisa dibuka oleh pemain."));
                 return true;
             }
             if (!isShopActive()) {
-                player.sendMessage(color("&cShop event sedang tidak aktif."));
+                player.sendMessage(msg("shop.not-active", "&cShop event sedang tidak aktif."));
                 return true;
             }
             openShop(player);
@@ -98,21 +121,30 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         }
 
         if (!sender.hasPermission("havoc.admin")) {
-            sender.sendMessage(color("&cKamu tidak punya izin."));
+            sender.sendMessage(msg("commands.no-permission", "&cKamu tidak punya izin."));
             return true;
         }
         if (args.length > 0 && args[0].equalsIgnoreCase("reload")) {
             reloadConfig();
-            sender.sendMessage(color("&aConfig Havoc berhasil di-reload."));
+            loadMessages();
+            sender.sendMessage(msg("commands.reload", "&aConfig dan message.yml berhasil di-reload."));
             return true;
         }
-        if (args.length >= 3 && args[0].equalsIgnoreCase("event") && args[2].equalsIgnoreCase("stop")) {
+        if (args.length == 1 && args[0].equalsIgnoreCase("roleplay")) { startRoleplay(sender); return true; }
+        if (args.length == 2 && args[0].equalsIgnoreCase("shop") && args[1].equalsIgnoreCase("start")) {
+            startShopEvent(sender);
+            return true;
+        }
+        if (args.length >= 3 && args[0].equalsIgnoreCase("event")) {
             String type = args[1].toLowerCase(Locale.ROOT);
+            String action = args[2].toLowerCase(Locale.ROOT);
             if (!type.equals("mending") && !type.equals("totem")) {
-                sender.sendMessage(color("&cGunakan: /havoc event <mending|totem> stop"));
+                sender.sendMessage(msg("commands.event-usage", "&cGunakan: /havoc event <mending|totem> <start|stop>"));
                 return true;
             }
-            stopBoost(type, sender);
+            if (action.equals("stop")) stopBoost(type, sender);
+            else if (action.equals("start")) startBoost(type, sender);
+            else sender.sendMessage(msg("commands.event-usage", "&cGunakan: /havoc event <mending|totem> <start|stop>"));
             return true;
         }
         if (args.length >= 2 && args[0].equalsIgnoreCase("tpall")) {
@@ -122,28 +154,36 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                     double y = Double.parseDouble(args[2]);
                     double z = Double.parseDouble(args[3]);
                     World world = sender instanceof Player player ? player.getWorld() : Bukkit.getWorld(getConfig().getString("teleport.world", "world"));
-                    if (world == null) { sender.sendMessage(color("&cWorld tujuan tidak ditemukan.")); return true; }
+                    if (world == null) { sender.sendMessage(msg("commands.world-not-found", "&cWorld tujuan tidak ditemukan.")); return true; }
                     startMassTeleport(sender, new Location(world, x, y, z));
                 } catch (NumberFormatException ex) {
-                    sender.sendMessage(color("&cKoordinat harus berupa angka. Gunakan /havoc tpall <x> <y> <z> atau /havoc tpall <player>"));
+                    sender.sendMessage(msg("commands.invalid-coordinates", "&cKoordinat harus berupa angka. Gunakan /havoc tpall <x> <y> <z> atau /havoc tpall <player>"));
                 }
+                return true;
+            }
+            if (args.length == 2 && args[1].equalsIgnoreCase("here")) {
+                if (!(sender instanceof Player player)) {
+                    sender.sendMessage(msg("commands.player-only", "&cCommand ini hanya bisa digunakan pemain."));
+                    return true;
+                }
+                startMassTeleport(sender, player.getLocation().clone());
                 return true;
             }
             if (args.length == 2) {
                 Player target = Bukkit.getPlayerExact(args[1]);
-                if (target == null) sender.sendMessage(color("&cPlayer tidak ditemukan atau sedang offline."));
+                if (target == null) sender.sendMessage(msg("commands.player-not-found", "&cPlayer tidak ditemukan atau sedang offline."));
                 else startMassTeleport(sender, target.getLocation().clone());
                 return true;
             }
-            sender.sendMessage(color("&cGunakan: /havoc tpall <x> <y> <z> atau /havoc tpall <player>"));
+            sender.sendMessage(msg("commands.tpall-usage", "&cGunakan: /havoc tpall <x> <y> <z> atau /havoc tpall <player|here>"));
             return true;
         }
         if (args.length > 0) {
-            sender.sendMessage(color("&cPenggunaan: /havoc [reload|event <mending|totem> stop|tpall <x> <y> <z>|tpall <player>]"));
+            sender.sendMessage(msg("commands.havoc-usage", "&cPenggunaan: /havoc [reload|event|roleplay|tpall]"));
             return true;
         }
         if (!(sender instanceof Player player)) {
-            sender.sendMessage("Command ini hanya bisa digunakan pemain.");
+            sender.sendMessage(msg("commands.player-only", "&cCommand ini hanya bisa digunakan pemain."));
             return true;
         }
         openMain(player);
@@ -158,10 +198,11 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             return Collections.emptyList();
         }
         if (!sender.hasPermission("havoc.admin")) return Collections.emptyList();
-        if (args.length == 1) return Arrays.asList("reload", "event", "tpall").stream().filter(x -> x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
+        if (args.length == 1) return Arrays.asList("reload", "event", "roleplay", "shop", "tpall").stream().filter(x -> x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         if (args.length == 2 && args[0].equalsIgnoreCase("event")) return Arrays.asList("mending", "totem");
-        if (args.length == 3 && args[0].equalsIgnoreCase("event")) return Collections.singletonList("stop");
-        if (args.length == 2 && args[0].equalsIgnoreCase("tpall")) return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
+        if (args.length == 2 && args[0].equalsIgnoreCase("shop")) return Collections.singletonList("start");
+        if (args.length == 3 && args[0].equalsIgnoreCase("event")) return Arrays.asList("start", "stop");
+        if (args.length == 2 && args[0].equalsIgnoreCase("tpall")) { List<String> names = new ArrayList<>(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList()); names.add("here"); return names; }
         return Collections.emptyList();
     }
 
@@ -178,36 +219,33 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
     }
 
     private void openMain(Player p) {
-        Inventory inv = Bukkit.createInventory(null, 27, color(MAIN_TITLE));
-        inv.setItem(11, item(Material.NETHER_STAR, "&6Event", "&7Atur chance dan mulai boost event."));
-        inv.setItem(15, item(Material.WRITABLE_BOOK, "&dRoleplay", "&7Mulai pengumuman roleplay."));
+        Inventory inv = Bukkit.createInventory(null, 27, mainTitle());
+        inv.setItem(11, item(Material.NETHER_STAR, msg("gui.main.event.name", "&6Event"), msg("gui.main.event.lore", "&7Atur chance dan mulai boost event.")));
+        inv.setItem(15, item(Material.WRITABLE_BOOK, msg("gui.main.roleplay.name", "&dRoleplay"), msg("gui.main.roleplay.lore", "&7Mulai pengumuman roleplay.")));
         fill(inv);
         p.openInventory(inv);
     }
 
     private void openEvent(Player p) {
-        Inventory inv = Bukkit.createInventory(null, 27, color(EVENT_TITLE));
-        inv.setItem(10, item(Material.ENCHANTED_BOOK, "&bMending Boost", "&7Mulai event boost Mending.", "&8Hanya durasi/boost dari config.yml"));
-        inv.setItem(11, item(Material.BARRIER, "&cStop Mending", "&7Hentikan event Mending."));
-        inv.setItem(12, item(Material.TOTEM_OF_UNDYING, "&eTotem Boost", "&7Mulai event boost Totem.", "&8Hanya durasi/boost dari config.yml"));
-        inv.setItem(13, item(Material.BARRIER, "&cStop Totem", "&7Hentikan event Totem."));
-        inv.setItem(14, item(Material.PAPER, "&bChance Mending", "&7Saat ini: &f" + getConfig().getDouble("fishing.mending-chance") + "%", "&cKlik kiri: -0.1% | Shift+kiri: -1%", "&aKlik kanan: +0.1% | Shift+kanan: +1%"));
-        inv.setItem(16, item(Material.TOTEM_OF_UNDYING, "&eChance Totem", "&7Saat ini: &f" + getConfig().getDouble("evoker.totem-chance") + "%", "&cKlik kiri: -0.1% | Shift+kiri: -1%", "&aKlik kanan: +0.1% | Shift+kanan: +1%"));
-        inv.setItem(22, item(Material.EMERALD, "&aBarter Shop Event", "&7Mulai event shop untuk semua pemain.", "&8Durasi dan pesan dari config.yml"));
+        Inventory inv = Bukkit.createInventory(null, 27, eventTitle());
+        inv.setItem(10, item(Material.ENCHANTED_BOOK, msg("gui.event.mending-start.name", "&bMending Boost"), msg("gui.event.mending-start.lore", "&7Mulai event boost Mending.")));
+        inv.setItem(11, item(Material.BARRIER, msg("gui.event.mending-stop.name", "&cStop Mending"), msg("gui.event.mending-stop.lore", "&7Hentikan event Mending.")));
+        inv.setItem(12, item(Material.TOTEM_OF_UNDYING, msg("gui.event.totem-start.name", "&eTotem Boost"), msg("gui.event.totem-start.lore", "&7Mulai event boost Totem.")));
+        inv.setItem(13, item(Material.BARRIER, msg("gui.event.totem-stop.name", "&cStop Totem"), msg("gui.event.totem-stop.lore", "&7Hentikan event Totem.")));
+        inv.setItem(14, item(Material.PAPER, msg("gui.event.mending-chance.name", "&bChance Mending"), msg("gui.event.mending-chance.lore", "&7Saat ini: &f%chance%" ).replace("%chance%", String.valueOf(getConfig().getDouble("fishing.mending-chance")) + "%"), msg("gui.event.chance.decrease", "&cKlik kiri: -0.1% | Shift+kiri: -1%"), msg("gui.event.chance.increase", "&aKlik kanan: +0.1% | Shift+kanan: +1%")));
+        inv.setItem(16, item(Material.TOTEM_OF_UNDYING, msg("gui.event.totem-chance.name", "&eChance Totem"), msg("gui.event.totem-chance.lore", "&7Saat ini: &f%chance%").replace("%chance%", String.valueOf(getConfig().getDouble("evoker.totem-chance")) + "%"), msg("gui.event.chance.decrease", "&cKlik kiri: -0.1% | Shift+kiri: -1%"), msg("gui.event.chance.increase", "&aKlik kanan: +0.1% | Shift+kanan: +1%")));
+        inv.setItem(22, item(Material.EMERALD, msg("gui.event.shop-start.name", "&aBarter Shop Event"), msg("gui.event.shop-start.lore", "&7Mulai event shop untuk semua pemain.")));
         fill(inv);
         p.openInventory(inv);
     }
 
-    private void openRoleplay(Player p) {
-        Inventory inv = Bukkit.createInventory(null, 27, color(ROLEPLAY_TITLE));
-        inv.setItem(13, item(Material.WRITABLE_BOOK, "&dRoleplay dimulai", "&7Pengumuman telah dikirim."));
-        fill(inv);
-        p.openInventory(inv);
-        String path = "roleplay.";
-        Bukkit.broadcastMessage(color(getConfig().getString(path + "announcement", "")));
-        for (Player online : Bukkit.getOnlinePlayers())
-            online.sendTitle(color(getConfig().getString(path + "title", "")),
-                    color(getConfig().getString(path + "subtitle", "")), 10, 60, 10);
+    private void startRoleplay(CommandSender sender) {
+        Bukkit.broadcastMessage(msg("roleplay.announcement", "&5[HAVOC] &dEvent Roleplay dimulai!"));
+        String title = msg("roleplay.title", "&5ROLEPLAY");
+        String subtitle = msg("roleplay.subtitle", "&dPersiapkan karakter kalian!");
+        for (Player online : Bukkit.getOnlinePlayers()) online.sendTitle(title, subtitle, 10, 60, 10);
+        playConfiguredSound("roleplay", Bukkit.getOnlinePlayers());
+        sender.sendMessage(msg("roleplay.started", "&aRoleplay berhasil dimulai."));
     }
 
     private void fill(Inventory inv) {
@@ -224,26 +262,26 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             if (!isShopActive()) {
                 e.setCancelled(true);
                 p.closeInventory();
-                p.sendMessage(color("&cShop event sudah berakhir."));
+                p.sendMessage(msg("shop.closed", "&cShop event sudah berakhir."));
             }
             return;
         }
 
-        if (title.equals(color(EDITOR_TITLE))) {
+        if (title.equals(editorTitle())) {
             // Editor sengaja membolehkan pemain memindahkan item ke/dari inventory editor.
             if (e.getClickedInventory() == null) return;
             if (e.isShiftClick() || (e.getClickedInventory() == e.getView().getTopInventory() && e.getRawSlot() == 4)) e.setCancelled(true);
             return;
         }
-        if (!title.equals(color(MAIN_TITLE)) && !title.equals(color(EVENT_TITLE)) && !title.equals(color(ROLEPLAY_TITLE))) return;
+        if (!title.equals(mainTitle()) && !title.equals(eventTitle())) return;
         e.setCancelled(true);
         if (e.getCurrentItem() == null || e.getCurrentItem().getType() == Material.GRAY_STAINED_GLASS_PANE) return;
-        if (title.equals(color(MAIN_TITLE))) {
+        if (title.equals(mainTitle())) {
             if (e.getRawSlot() == 11) openEvent(p);
-            else if (e.getRawSlot() == 15) openRoleplay(p);
+            else if (e.getRawSlot() == 15) { p.closeInventory(); startRoleplay(p); }
             return;
         }
-        if (!title.equals(color(EVENT_TITLE))) return;
+        if (!title.equals(eventTitle())) return;
         int slot = e.getRawSlot();
         if (slot == 10) startBoost("mending", p);
         else if (slot == 11) stopBoost("mending", p);
@@ -265,7 +303,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
 
     @EventHandler public void onInventoryDrag(InventoryDragEvent e) {
         String title = e.getView().getTitle();
-        if (title.equals(color(EDITOR_TITLE)) && e.getRawSlots().contains(4)) {
+        if (title.equals(editorTitle()) && e.getRawSlots().contains(4)) {
             e.setCancelled(true);
         }
     }
@@ -278,7 +316,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
 
     @EventHandler public void onEditorClose(InventoryCloseEvent e) {
         if (e.getInventory() instanceof MerchantInventory) activeShopViewers.remove(e.getPlayer().getUniqueId());
-        if (!e.getView().getTitle().equals(color(EDITOR_TITLE))) return;
+        if (!e.getView().getTitle().equals(editorTitle())) return;
         Inventory inv = e.getInventory();
         getConfig().set("shop.offers", null);
         int offer = 0;
@@ -297,7 +335,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             }
         }
         saveConfig();
-        e.getPlayer().sendMessage(color("&aShop berhasil disimpan! &f" + offer + " trade tersimpan."));
+        e.getPlayer().sendMessage(msg("editor.saved", "&aShop berhasil disimpan! &f%amount% trade tersimpan.").replace("%amount%", String.valueOf(offer)));
     }
 
     private boolean isRealItem(ItemStack stack) {
@@ -305,8 +343,8 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
     }
 
     private void openShopEditor(Player p) {
-        Inventory inv = Bukkit.createInventory(null, 54, color(EDITOR_TITLE));
-        inv.setItem(4, item(Material.WRITABLE_BOOK, "&eCara mengatur shop", "&7Isi setiap pasangan slot:", "&fSlot kiri = item yang dibayar", "&fSlot kanan = item yang diterima", "&7Contoh: Emerald -> Diamond", "&aTutup menu untuk menyimpan.", "&8Maksimal 16 trade."));
+        Inventory inv = Bukkit.createInventory(null, 54, editorTitle());
+        inv.setItem(4, item(Material.WRITABLE_BOOK, msg("editor.instructions.name", "&eCara mengatur shop"), msg("editor.instructions.description", "&7Isi setiap pasangan slot:"), msg("editor.instructions.input", "&fSlot kiri = item yang dibayar"), msg("editor.instructions.output", "&fSlot kanan = item yang diterima"), msg("editor.instructions.example", "&7Contoh: Emerald -> Diamond"), msg("editor.instructions.close", "&aTutup menu untuk menyimpan."), msg("editor.instructions.limit", "&8Maksimal 16 trade.")));
         ConfigurationSection offers = getConfig().getConfigurationSection("shop.offers");
         if (offers != null) {
             int index = 0;
@@ -327,7 +365,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
 
     private void stopShopEvent(CommandSender sender) {
         if (!isShopActive()) {
-            sender.sendMessage(color("&cBarter Shop event sedang tidak aktif."));
+            sender.sendMessage(msg("shop.not-active", "&cBarter Shop event sedang tidak aktif."));
             return;
         }
 
@@ -345,26 +383,25 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             Player viewer = Bukkit.getPlayer(viewerId);
             if (viewer != null) {
                 viewer.closeInventory();
-                viewer.sendMessage(color("&cBarter Shop event dihentikan oleh admin."));
+                viewer.sendMessage(msg("shop.stopped-viewer", "&cBarter Shop event dihentikan oleh admin."));
             }
         }
         activeShopViewers.clear();
 
-        Bukkit.broadcastMessage(color(getConfig().getString("shop.event.stopped-announcement",
-                "&c[HAVOC] Barter Shop dihentikan oleh admin.")));
-        sender.sendMessage(color("&aBarter Shop event berhasil dihentikan."));
+        Bukkit.broadcastMessage(msg("shop.event.stopped-announcement", "&c[HAVOC] Barter Shop dihentikan oleh admin."));
+        sender.sendMessage(msg("shop.stopped", "&aBarter Shop event berhasil dihentikan."));
     }
 
-    private void startShopEvent(Player starter) {
+    private void startShopEvent(CommandSender starter) {
         int duration = Math.max(1, getConfig().getInt("shop.event.duration-seconds", 3600));
         shopEndsAt = System.currentTimeMillis() + duration * 1000L;
         if (shopTimerTask != null) shopTimerTask.cancel();
         if (shopBossBar != null) shopBossBar.removeAll();
         shopBossBar = Bukkit.createBossBar("", BarColor.GREEN, BarStyle.SOLID);
         Bukkit.getOnlinePlayers().forEach(shopBossBar::addPlayer);
-        Bukkit.broadcastMessage(color(getConfig().getString("shop.event.announcement", "&a[HAVOC] Barter Shop dibuka!")));
-        String title = color(getConfig().getString("shop.event.title", "&aBARTER SHOP"));
-        String subtitle = color(getConfig().getString("shop.event.subtitle", "&eGunakan /shop untuk barter!"));
+        Bukkit.broadcastMessage(msg("shop.event.announcement", "&a[HAVOC] Barter Shop dibuka!"));
+        String title = msg("shop.event.title", "&aBARTER SHOP");
+        String subtitle = msg("shop.event.subtitle", "&eGunakan /shop untuk barter!");
         for (Player online : Bukkit.getOnlinePlayers()) online.sendTitle(title, subtitle, 10, 60, 10);
         final long end = shopEndsAt;
         shopTimerTask = new BukkitRunnable() {
@@ -376,7 +413,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                     if (shopBossBar != null) shopBossBar.removeAll();
                     shopBossBar = null;
                     shopTimerTask = null;
-                    Bukkit.broadcastMessage(color(getConfig().getString("shop.event.ended-announcement", "&c[HAVOC] Barter Shop telah ditutup.")));
+                    Bukkit.broadcastMessage(msg("shop.event.ended-announcement", "&c[HAVOC] Barter Shop telah ditutup."));
                     for (UUID viewerId : new HashSet<>(activeShopViewers)) {
                         Player viewer = Bukkit.getPlayer(viewerId);
                         if (viewer != null) viewer.closeInventory();
@@ -387,22 +424,22 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                 }
                 long h = seconds / 3600L, m = (seconds % 3600L) / 60L, sec = seconds % 60L;
                 String timer = String.format(Locale.ROOT, "%02d:%02d:%02d", h, m, sec);
-                String text = getConfig().getString("shop.event.bossbar", "&aBarter Shop");
+                String text = messages.getString("shop.event.bossbar", "&aBarter Shop");
                 shopBossBar.setTitle(color(text + " &8| &f" + timer));
                 shopBossBar.setProgress(Math.max(0.0, Math.min(1.0, millis / (duration * 1000.0))));
             }
         }.runTaskTimer(this, 0L, 20L);
-        starter.sendMessage(color("&aBarter Shop event berhasil dimulai. Semua pemain sekarang bisa memakai /shop."));
-        openEvent(starter);
+        starter.sendMessage(msg("shop.event.started", "&aBarter Shop event berhasil dimulai. Semua pemain sekarang bisa memakai /shop."));
+        playConfiguredSound("shop", Bukkit.getOnlinePlayers());
     }
 
     private void openShop(Player p) {
         if (!isShopActive()) {
-            p.sendMessage(color("&cShop event sedang tidak aktif."));
+            p.sendMessage(msg("shop.not-active", "&cShop event sedang tidak aktif."));
             return;
         }
 
-        Merchant merchant = Bukkit.createMerchant(color("&aHavoc Barter Shop"));
+        Merchant merchant = Bukkit.createMerchant(msg("gui.barter-shop.title", "&aHavoc Barter Shop"));
         List<MerchantRecipe> recipes = new ArrayList<>();
         ConfigurationSection offers = getConfig().getConfigurationSection("shop.offers");
         if (offers != null) {
@@ -422,13 +459,14 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         }
 
         if (recipes.isEmpty()) {
-            p.sendMessage(color("&cBelum ada trade yang tersedia. Admin bisa mengaturnya dengan /shop edit."));
+            p.sendMessage(msg("shop.no-trades", "&cBelum ada trade yang tersedia. Admin bisa mengaturnya dengan /shop edit."));
             return;
         }
 
         merchant.setRecipes(recipes);
         p.openMerchant(merchant, true);
         activeShopViewers.add(p.getUniqueId());
+        playConfiguredSound("shop-open", Collections.singletonList(p));
     }
 
     private String pretty(ItemStack stack) {
@@ -438,7 +476,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         return name.substring(0, 1).toUpperCase(Locale.ROOT) + name.substring(1);
     }
 
-    private void startBoost(String type, Player initiator) {
+    private void startBoost(String type, CommandSender initiator) {
         String path = "events." + type + ".";
         int duration = Math.max(1, getConfig().getInt(path + "duration-seconds", 3600));
         double boost = getConfig().getDouble(path + "boost", 5.0);
@@ -446,14 +484,14 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         activeBoosts.put(type, boost);
         BukkitTask previousTask = boostTasks.remove(type);
         if (previousTask != null) previousTask.cancel();
-        Bukkit.broadcastMessage(color(getConfig().getString(path + "announcement", "")));
-        String title = color(getConfig().getString(path + "title", ""));
-        String subtitle = color(getConfig().getString(path + "subtitle", ""));
+        Bukkit.broadcastMessage(msg("events." + type + ".announcement", ""));
+        String title = msg("events." + type + ".title", "");
+        String subtitle = msg("events." + type + ".subtitle", "");
         for (Player online : Bukkit.getOnlinePlayers()) online.sendTitle(title, subtitle, 10, 60, 10);
 
         BossBar old = bossBars.remove(type);
         if (old != null) old.removeAll();
-        String bossbarText = getConfig().getString(path + "bossbar", "&6Havoc Boost");
+        String bossbarText = messages.getString("events." + type + ".bossbar", "&6Havoc Boost");
         BossBar bar = Bukkit.createBossBar("", 
                 type.equals("mending") ? BarColor.PURPLE : BarColor.YELLOW, BarStyle.SOLID);
         Bukkit.getOnlinePlayers().forEach(bar::addPlayer);
@@ -470,7 +508,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                     bar.removeAll();
                     bossBars.remove(type);
                     boostTasks.remove(type);
-                    Bukkit.broadcastMessage(color(getConfig().getString("events." + type + ".ended-announcement", "&c[HAVOC] Event " + type + " telah berakhir.")));
+                    Bukkit.broadcastMessage(msg("events." + type + ".ended-announcement", "&c[HAVOC] Event " + type + " telah berakhir."));
                     cancel();
                     return;
                 }
@@ -484,8 +522,8 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             }
         }.runTaskTimer(this, 0L, 20L);
         boostTasks.put(type, task);
-        initiator.sendMessage(color("&aEvent boost berhasil dimulai."));
-        openEvent(initiator);
+        initiator.sendMessage(msg("events." + type + ".started", "&aEvent boost berhasil dimulai."));
+        playConfiguredSound(type, Bukkit.getOnlinePlayers());
     }
 
     private void stopBoost(String type, CommandSender sender) {
@@ -496,23 +534,23 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         BossBar bar = bossBars.remove(type);
         if (bar != null) bar.removeAll();
         if (end == null) {
-            sender.sendMessage(color("&cEvent " + type + " sedang tidak aktif."));
+            sender.sendMessage(msg("events." + type + ".not-active", "&cEvent " + type + " sedang tidak aktif."));
             return;
         }
-        Bukkit.broadcastMessage(color(getConfig().getString("events." + type + ".stopped-announcement", "&c[HAVOC] Event " + type + " dihentikan oleh admin.")));
-        sender.sendMessage(color("&aEvent " + type + " berhasil dihentikan."));
+        Bukkit.broadcastMessage(msg("events." + type + ".stopped-announcement", "&c[HAVOC] Event " + type + " dihentikan oleh admin."));
+        sender.sendMessage(msg("events." + type + ".stopped", "&aEvent " + type + " berhasil dihentikan."));
     }
 
     private void startMassTeleport(CommandSender sender, Location destination) {
         if (teleportRunning) {
-            sender.sendMessage(color("&cHavoc Teleport sedang berjalan."));
+            sender.sendMessage(msg("teleport.busy", "&cHavoc Teleport sedang berjalan."));
             return;
         }
-        List<String> messages = getConfig().getStringList("teleport.actionbar.messages");
+        List<String> messages = messages.getStringList("teleport.actionbar.messages");
         if (messages.isEmpty()) messages = Arrays.asList("&6Incoming transmission...", "&fAll players are being summoned.", "&cPrepare for teleportation...");
         final List<String> sequence = new ArrayList<>(messages);
         final List<Player> recipients = new ArrayList<>(Bukkit.getOnlinePlayers());
-        if (recipients.isEmpty()) { sender.sendMessage(color("&cTidak ada player online.")); return; }
+        if (recipients.isEmpty()) { sender.sendMessage(msg("teleport.no-players", "&cTidak ada player online.")); return; }
         teleportRunning = true;
         final long teleportStartedAt = System.currentTimeMillis();
         final long minimumDelayMillis = Math.max(0, getConfig().getInt("teleport.delay-seconds", 10)) * 1000L;
@@ -524,7 +562,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             if (darknessDuration > 0) player.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.DARKNESS, darknessDuration * 20, darknessLevel, true, false, true));
             if (levitationDuration > 0) player.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.LEVITATION, levitationDuration * 20, levitationLevel, true, false, true));
         }
-        Bukkit.broadcastMessage(color(getConfig().getString("teleport.announcement", "&6[HAVOC] Havoc Teleport dimulai.")));
+        Bukkit.broadcastMessage(msg("teleport.announcement", "&6[HAVOC] Havoc Teleport dimulai."));
         int speed = Math.max(1, getConfig().getInt("teleport.actionbar.typing-speed-ticks", 2));
         int pause = Math.max(0, getConfig().getInt("teleport.actionbar.pause-between-ticks", 20));
         teleportTask = new BukkitRunnable() {
@@ -540,13 +578,13 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                         return;
                     }
                     for (Player player : recipients) if (player.isOnline()) player.teleport(destination);
-                    String title = color(getConfig().getString("teleport.completion.title", "&c&lHAVOC"));
-                    String subtitle = color(getConfig().getString("teleport.completion.subtitle", "&fYou have been teleported!"));
+                    String title = msg("teleport.completion.title", "&c&lHAVOC");
+                    String subtitle = msg("teleport.completion.subtitle", "&fYou have been teleported!");
                     int fadeIn = Math.max(0, getConfig().getInt("teleport.completion.fade-in", 10));
                     int stay = Math.max(0, getConfig().getInt("teleport.completion.stay", 50));
                     int fadeOut = Math.max(0, getConfig().getInt("teleport.completion.fade-out", 10));
                     for (Player player : recipients) if (player.isOnline()) player.sendTitle(title, subtitle, fadeIn, stay, fadeOut);
-                    Bukkit.broadcastMessage(color(getConfig().getString("teleport.completed-announcement", "&a[HAVOC] Semua player berhasil diteleportasikan.")));
+                    Bukkit.broadcastMessage(msg("teleport.completed-announcement", "&a[HAVOC] Semua player berhasil diteleportasikan."));
                     teleportRunning = false;
                     teleportTask = null;
                     cancel();
