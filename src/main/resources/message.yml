@@ -1,0 +1,122 @@
+# Semua teks yang ditampilkan plugin dapat diubah dari file ini.
+gui:
+  main:
+    title: "&0Havoc Hardcore System"
+    event:
+      name: "&6Event"
+      lore: "&7Atur chance dan mulai boost event."
+    roleplay:
+      name: "&dRoleplay"
+      lore: "&7Mulai pengumuman roleplay."
+  event:
+    title: "&0Event"
+    mending-start:
+      name: "&bMending Boost"
+      lore: "&7Mulai event boost Mending."
+    mending-stop:
+      name: "&cStop Mending"
+      lore: "&7Hentikan event Mending."
+    totem-start:
+      name: "&eTotem Boost"
+      lore: "&7Mulai event boost Totem."
+    totem-stop:
+      name: "&cStop Totem"
+      lore: "&7Hentikan event Totem."
+    mending-chance:
+      name: "&bChance Mending"
+      lore: "&7Saat ini: &f%chance%"
+    totem-chance:
+      name: "&eChance Totem"
+      lore: "&7Saat ini: &f%chance%"
+    chance:
+      decrease: "&cKlik kiri: -0.1% | Shift+kiri: -1%"
+      increase: "&aKlik kanan: +0.1% | Shift+kanan: +1%"
+    shop-start:
+      name: "&aBarter Shop Event"
+      lore: "&7Mulai event shop untuk semua pemain."
+  shop-editor:
+    title: "&0Shop Editor - Input / Output"
+  barter-shop:
+    title: "&aHavoc Barter Shop"
+
+commands:
+  reload: "&aConfig dan message.yml berhasil di-reload."
+  no-permission: "&cKamu tidak punya izin."
+  player-only: "&cCommand ini hanya bisa digunakan pemain."
+  shop-usage: "&cPenggunaan: /shop, /shop edit, atau /shop stop"
+  event-usage: "&cGunakan: /havoc event <mending|totem> <start|stop>"
+  world-not-found: "&cWorld tujuan tidak ditemukan."
+  invalid-coordinates: "&cKoordinat harus berupa angka."
+  player-not-found: "&cPlayer tidak ditemukan atau sedang offline."
+  tpall-usage: "&cGunakan: /havoc tpall <x> <y> <z> atau /havoc tpall <player|here>"
+  havoc-usage: "&cPenggunaan: /havoc [reload|event|roleplay|shop|tpall]"
+  invalid-usage: "&cPenggunaan command tidak valid."
+
+roleplay:
+  announcement: "&5[HAVOC] &dEvent Roleplay dimulai!"
+  title: "&5ROLEPLAY"
+  subtitle: "&dPersiapkan karakter kalian!"
+  started: "&aRoleplay berhasil dimulai."
+
+events:
+  mending:
+    announcement: "&6[HAVOC] &eMending Boost dimulai! Chance mancing meningkat."
+    title: "&6MENDING BOOST"
+    subtitle: "&eChance Mending meningkat!"
+    bossbar: "&6Mending Boost &eaktif"
+    started: "&aEvent Mending berhasil dimulai."
+    stopped: "&aEvent Mending berhasil dihentikan."
+    not-active: "&cEvent Mending sedang tidak aktif."
+    stopped-announcement: "&c[HAVOC] Event Mending dihentikan oleh admin."
+    ended-announcement: "&c[HAVOC] Event Mending telah berakhir."
+  totem:
+    announcement: "&6[HAVOC] &eTotem Boost dimulai! Chance Totem meningkat."
+    title: "&6TOTEM BOOST"
+    subtitle: "&eChance Totem meningkat!"
+    bossbar: "&6Totem Boost &eaktif"
+    started: "&aEvent Totem berhasil dimulai."
+    stopped: "&aEvent Totem berhasil dihentikan."
+    not-active: "&cEvent Totem sedang tidak aktif."
+    stopped-announcement: "&c[HAVOC] Event Totem dihentikan oleh admin."
+    ended-announcement: "&c[HAVOC] Event Totem telah berakhir."
+
+shop:
+  not-active: "&cShop event sedang tidak aktif."
+  closed: "&cShop event sudah berakhir."
+  stopped-viewer: "&cBarter Shop event dihentikan oleh admin."
+  stopped: "&aBarter Shop event berhasil dihentikan."
+  no-trades: "&cBelum ada trade yang tersedia. Admin bisa mengaturnya dengan /shop edit."
+  saved: "&aShop berhasil disimpan! &f%amount% trade tersimpan."
+  event:
+    announcement: "&a[HAVOC] &fBarter Shop telah dibuka! Gunakan &e/shop&f untuk barter."
+    title: "&aBARTER SHOP"
+    subtitle: "&eTukar item selama event berlangsung!"
+    bossbar: "&aHavoc Barter Shop"
+    ended-announcement: "&c[HAVOC] Barter Shop telah ditutup."
+    stopped-announcement: "&c[HAVOC] Barter Shop dihentikan oleh admin."
+    started: "&aBarter Shop event berhasil dimulai. Semua pemain sekarang bisa memakai /shop."
+
+teleport:
+  actionbar:
+    messages:
+      - "&6Incoming transmission..."
+      - "&fAll players are being summoned."
+      - "&cPrepare for teleportation..."
+  busy: "&cHavoc Teleport sedang berjalan."
+  no-players: "&cTidak ada player online."
+  announcement: "&6[HAVOC] Havoc Teleport dimulai."
+  completed-announcement: "&a[HAVOC] Semua player berhasil diteleportasikan."
+  completion:
+    title: "&c&lHAVOC"
+    subtitle: "&fYou have been teleported!"
+
+editor:
+  instructions:
+    description: "&7Isi setiap pasangan slot:"
+    example: "&7Contoh: Emerald -> Diamond"
+    limit: "&8Maksimal 16 trade."
+    name: "&eCara mengatur shop"
+    input: "&fSlot kiri = item yang dibayar"
+    output: "&fSlot kanan = item yang diterima"
+    close: "&aTutup menu untuk menyimpan."
+  saved: "&aShop berhasil disimpan! &f%amount% trade tersimpan."
