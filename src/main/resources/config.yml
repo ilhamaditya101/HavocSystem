@@ -61,11 +61,6 @@ sounds:
     sound: ""
     volume: 1.0
     pitch: 1.0
-
-protection:
-  duration-seconds: 7200
-
-sounds:
   bisikan:
     sound: ""
     volume: 1.0
@@ -86,3 +81,7 @@ sounds:
     sound: ""
     volume: 1.0
     pitch: 1.0
+
+protection:
+  duration-seconds: 7200
+
