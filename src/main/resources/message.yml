@@ -67,7 +67,7 @@ commands:
   invalid-coordinates: "&cKoordinat harus berupa angka."
   player-not-found: "&cPlayer tidak ditemukan atau sedang offline."
   tpall-usage: "&cGunakan: /havoc tpall <x> <y> <z> atau /havoc tpall <player|here>"
-  havoc-usage: "&cPenggunaan: /havoc [reload|event|roleplay|shop|tpall]"
+  havoc-usage: "&cPenggunaan: /havoc [reload|event|roleplay|war|tp|tpback|shop|tpall]"
   invalid-usage: "&cPenggunaan command tidak valid."
 
 roleplay:
@@ -156,6 +156,8 @@ chat:
   disabled: "&c[HAVOC] Chat publik dinonaktifkan."
   enabled: "&a[HAVOC] Chat publik diaktifkan."
   blocked: "&cChat publik sedang dinonaktifkan."
+  status-enabled: "&aAktif"
+  status-disabled: "&cNonaktif"
 war:
   busy: "&cCountdown perang sedang berjalan."
   started: "&aCountdown perang dimulai."
