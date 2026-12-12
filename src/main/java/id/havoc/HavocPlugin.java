@@ -418,6 +418,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
 
     @EventHandler public void onPlayerJoin(PlayerJoinEvent e) {
         Player player = e.getPlayer();
+        resumeProtection(player);
         if (shopBossBar != null && isShopActive()) shopBossBar.addPlayer(player);
         for (BossBar bar : bossBars.values()) bar.addPlayer(player);
     }
@@ -725,6 +726,37 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         return Math.max(0, Math.min(100, base));
     }
 
+    @EventHandler public void onPublicChat(io.papermc.paper.event.player.AsyncChatEvent e) {
+        if (chatDisabled && !e.getPlayer().hasPermission("havoc.admin")) { e.setCancelled(true); e.getPlayer().sendMessage(msg("chat.blocked", "&cChat publik sedang dinonaktifkan.")); }
+    }
+    @EventHandler public void onPlayerQuit(org.bukkit.event.player.PlayerQuitEvent e) {
+        UUID id=e.getPlayer().getUniqueId(); Long end=protectionEnds.remove(id);
+        if(end!=null) protectionOffline.put(id,Math.max(0L,end-System.currentTimeMillis()));
+        BossBar bar=protectionBars.remove(id); if(bar!=null)bar.removeAll(); saveData();
+    }
+    private void resumeProtection(Player player) {
+        UUID id=player.getUniqueId(); List<String> seen=data.getStringList("protection.seen"); String key=id.toString();
+        if(!seen.contains(key)){seen.add(key);data.set("protection.seen",seen);protectionOffline.put(id,(long)Math.max(1,getConfig().getInt("protection.duration-seconds",7200))*1000L);}
+        Long remaining=protectionOffline.remove(id); if(remaining==null||remaining<=0L){saveData();return;}
+        long end=System.currentTimeMillis()+remaining; protectionEnds.put(id,end);
+        BossBar bar=Bukkit.createBossBar(msg("protection.bossbar","&aPerlindungan pemain baru"),BarColor.GREEN,BarStyle.SOLID);bar.addPlayer(player);protectionBars.put(id,bar);
+        new BukkitRunnable(){@Override public void run(){
+            if(!player.isOnline()||!protectionEnds.containsKey(id)){cancel();return;}
+            long left=Math.max(0L,protectionEnds.get(id)-System.currentTimeMillis());
+            if(left<=0L){protectionEnds.remove(id);protectionBars.remove(id);bar.removeAll();player.sendMessage(msg("protection.ended","&ePerlindungan pemain baru telah berakhir."));protectionOffline.put(id,0L);saveData();cancel();return;}
+            long sec=(left+999L)/1000L;bar.setTitle(color(msg("protection.bossbar","&aPerlindungan pemain baru")+" &f"+String.format(Locale.ROOT,"%02d:%02d:%02d",sec/3600,(sec%3600)/60,sec%60)));
+            bar.setProgress(Math.max(0.0,Math.min(1.0,left/(Math.max(1,getConfig().getInt("protection.duration-seconds",7200))*1000.0))));
+        }}.runTaskTimer(this,0L,20L);
+        player.sendMessage(msg("protection.started","&aPerlindungan pemain baru aktif selama 2 jam."));saveData();
+    }
+    @EventHandler public void onProtectedDamage(org.bukkit.event.entity.EntityDamageByEntityEvent e) {
+        if(!(e.getEntity() instanceof Player victim))return; Player attacker=null;
+        if(e.getDamager() instanceof Player p)attacker=p;
+        else if(e.getDamager() instanceof Projectile projectile && projectile.getShooter() instanceof Player p)attacker=p;
+        if((attacker!=null&&protectionEnds.containsKey(attacker.getUniqueId()))||protectionEnds.containsKey(victim.getUniqueId())){
+            e.setCancelled(true);if(attacker!=null)attacker.sendMessage(msg("protection.pvp-blocked","&cPvP tidak dapat dilakukan selama perlindungan pemain baru aktif."));
+        }
+    }
     @EventHandler public void onFish(PlayerFishEvent e) {
         if (e.getState() != PlayerFishEvent.State.CAUGHT_FISH || e.getCaught() == null) return;
         if (!(e.getCaught() instanceof Item caught)) return;
