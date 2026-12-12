@@ -75,7 +75,7 @@ roleplay:
   title: "&5ROLEPLAY"
   subtitle: "&dPersiapkan karakter kalian!"
   started: "&aRoleplay berhasil dimulai."
-  usage: "&cGunakan /hvc roleplay [script|done]"
+  usage: "&cGunakan /hvc rp <nsc|sc|done>"
   script:
     announcement: "&5[HAVOC] &dRoleplay Script dimulai!"
     title: "&5ROLEPLAY"
@@ -133,6 +133,16 @@ teleport:
   no-players: "&cTidak ada player online."
   single: "&aKamu telah diteleportasikan."
   back: "&aKembali ke lokasi sebelumnya."
+  back-announcement: "&6[HAVOC] Mengembalikan pemain ke lokasi sebelumnya."
+  back-completed-announcement: "&a[HAVOC] Pemain berhasil dikembalikan."
+  back-actionbar:
+    messages:
+      - "&6Incoming transmission..."
+      - "&fReturning players to previous locations."
+      - "&cPrepare for return..."
+  back-completion:
+    title: "&c&lHAVOC"
+    subtitle: "&fYou have returned to your previous location."
   no-back: "&cLokasi sebelumnya tidak ditemukan."
   announcement: "&6[HAVOC] Havoc Teleport dimulai."
   completed-announcement: "&a[HAVOC] Semua player berhasil diteleportasikan."
