@@ -30,6 +30,13 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
     private final Map<String, BukkitTask> boostTasks = new HashMap<>();
     private BukkitTask teleportTask;
     private boolean teleportRunning = false;
+    private boolean chatDisabled = false;
+    private boolean warRunning = false;
+    private org.bukkit.configuration.file.FileConfiguration data;
+    private final Map<UUID, Long> protectionEnds = new HashMap<>();
+    private final Map<UUID, Long> protectionOffline = new HashMap<>();
+    private final Map<UUID, BossBar> protectionBars = new HashMap<>();
+    private final Map<UUID, Location> previousLocations = new HashMap<>();
     private BossBar shopBossBar;
     private long shopEndsAt = 0L;
     private BukkitTask shopTimerTask;
@@ -43,6 +50,29 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         java.io.File file = new java.io.File(getDataFolder(), "message.yml");
         if (!file.exists()) saveResource("message.yml", false);
         messages = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file);
+        mergeDefaults(messages, org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new java.io.InputStreamReader(getResource("message.yml"))));
+        messages.save(file);
+    }
+    private void mergeDefaults(org.bukkit.configuration.file.FileConfiguration target, org.bukkit.configuration.file.FileConfiguration defaults) {
+        for (String key : defaults.getKeys(true)) if (!target.contains(key)) target.set(key, defaults.get(key));
+    }
+    private void loadData() {
+        java.io.File file = new java.io.File(getDataFolder(), "data.yml");
+        data = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file);
+        for (String id : data.getConfigurationSection("protection.remaining") == null ? Collections.<String>emptySet() : data.getConfigurationSection("protection.remaining").getKeys(false)) {
+            try { protectionOffline.put(UUID.fromString(id), data.getLong("protection.remaining." + id)); } catch (IllegalArgumentException ignored) {}
+        }
+        for (String id : data.getStringList("protection.seen")) { try { protectionOffline.putIfAbsent(UUID.fromString(id), -1L); } catch (IllegalArgumentException ignored) {} }
+        for (String id : data.getConfigurationSection("teleport.previous") == null ? Collections.<String>emptySet() : data.getConfigurationSection("teleport.previous").getKeys(false)) {
+            try { Location loc = data.getLocation("teleport.previous." + id); if (loc != null) previousLocations.put(UUID.fromString(id), loc); } catch (IllegalArgumentException ignored) {}
+        }
+    }
+    private void saveData() {
+        if (data == null) return;
+        for (Map.Entry<UUID, Long> entry : protectionOffline.entrySet()) data.set("protection.remaining." + entry.getKey(), entry.getValue());
+        for (Map.Entry<UUID, Long> entry : protectionEnds.entrySet()) data.set("protection.remaining." + entry.getKey(), Math.max(0L, entry.getValue() - System.currentTimeMillis()));
+        for (Map.Entry<UUID, Location> entry : previousLocations.entrySet()) data.set("teleport.previous." + entry.getKey(), entry.getValue());
+        try { data.save(new java.io.File(getDataFolder(), "data.yml")); } catch (java.io.IOException ex) { getLogger().severe("Could not save data.yml: " + ex.getMessage()); }
     }
     private String msg(String path, String fallback) {
         return color(messages == null ? fallback : messages.getString(path, fallback));
@@ -62,12 +92,20 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
 
     @Override public void onEnable() {
         saveDefaultConfig();
+        mergeDefaults(getConfig(), org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new java.io.InputStreamReader(getResource("config.yml"))));
+        saveConfig();
         loadMessages();
+        loadData();
+        Objects.requireNonNull(getCommand("chat")).setExecutor(this);
+        Objects.requireNonNull(getCommand("chat")).setTabCompleter(this);
+        Objects.requireNonNull(getCommand("bisikan")).setExecutor(this);
+        Objects.requireNonNull(getCommand("bisikan")).setTabCompleter(this);
         Objects.requireNonNull(getCommand("havoc")).setExecutor(this);
         Objects.requireNonNull(getCommand("havoc")).setTabCompleter(this);
         Objects.requireNonNull(getCommand("shop")).setExecutor(this);
         Objects.requireNonNull(getCommand("shop")).setTabCompleter(this);
         getServer().getPluginManager().registerEvents(this, this);
+        for (Player online : Bukkit.getOnlinePlayers()) resumeProtection(online);
         getLogger().info("Havoc enabled.");
     }
 
@@ -79,6 +117,8 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         if (teleportTask != null) teleportTask.cancel();
         if (shopBossBar != null) shopBossBar.removeAll();
         if (shopTimerTask != null) shopTimerTask.cancel();
+        protectionBars.values().forEach(BossBar::removeAll);
+        saveData();
     }
 
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
