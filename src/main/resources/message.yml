@@ -23,6 +23,9 @@ gui:
     tpback:
       name: "&bTeleport Back"
       lore: "&7Kembalikan semua pemain ke lokasi sebelumnya."
+    war:
+      name: "&cWar Countdown"
+      lore: "&7Mulai countdown perang 5 detik."
   event:
     title: "&0Event"
     mending-start:
@@ -164,3 +167,15 @@ protection:
   started: "&aPerlindungan pemain baru aktif selama 2 jam."
   ended: "&ePerlindungan pemain baru telah berakhir."
   pvp-blocked: "&cPvP tidak dapat dilakukan selama perlindungan pemain baru aktif."
+
+war:
+  busy: "&cCountdown perang sedang berjalan."
+  started: "&aCountdown perang dimulai."
+  announcement: "&c[HAVOC] Countdown perang dimulai!"
+  countdown:
+    title: "&c%count%"
+    subtitle: "&7Bersiaplah!"
+  start:
+    title: "&4PERANG DIMULAI"
+    subtitle: "&cBertarunglah!"
+  started-announcement: "&c[HAVOC] PERANG DIMULAI!"
