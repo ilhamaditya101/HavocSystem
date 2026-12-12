@@ -391,8 +391,14 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         e.setCancelled(true);
         if (e.getCurrentItem() == null || e.getCurrentItem().getType() == Material.GRAY_STAINED_GLASS_PANE) return;
         if (title.equals(mainTitle())) {
-            if (e.getRawSlot() == 11) openEvent(p);
-            else if (e.getRawSlot() == 15) { p.closeInventory(); startRoleplay(p); }
+            if (e.getRawSlot() == 10) { p.closeInventory(); startMassTeleport(p, p.getLocation().clone()); }
+            else if (e.getRawSlot() == 11) openEvent(p);
+            else if (e.getRawSlot() == 12) { p.closeInventory(); startWar(p); }
+            else if (e.getRawSlot() == 13) { p.closeInventory(); startRoleplay(p, "script"); }
+            else if (e.getRawSlot() == 14) { p.closeInventory(); finishRoleplay(p); }
+            else if (e.getRawSlot() == 15) { p.closeInventory(); startRoleplay(p, "normal"); }
+            else if (e.getRawSlot() == 16) { chatDisabled = !chatDisabled; Bukkit.broadcastMessage(msg(chatDisabled ? "chat.disabled" : "chat.enabled", chatDisabled ? "&cChat publik dinonaktifkan." : "&aChat publik diaktifkan.")); openMain(p); }
+            else if (e.getRawSlot() == 22) { p.closeInventory(); Bukkit.getOnlinePlayers().forEach(this::teleportBack); }
             return;
         }
         if (!title.equals(eventTitle())) return;
@@ -692,7 +698,8 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                         for (Player player : recipients) if (player.isOnline()) player.sendActionBar(finalMessage);
                         return;
                     }
-                    for (Player player : recipients) if (player.isOnline()) player.teleport(destination);
+                    for (Player player : recipients) if (player.isOnline()) { previousLocations.put(player.getUniqueId(), player.getLocation().clone()); player.teleport(destination); }
+                    saveData();
                     String title = msg("teleport.completion.title", "&c&lHAVOC");
                     String subtitle = msg("teleport.completion.subtitle", "&fYou have been teleported!");
                     int fadeIn = Math.max(0, getConfig().getInt("teleport.completion.fade-in", 10));
