@@ -31,6 +31,8 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
     private BukkitTask teleportTask;
     private boolean teleportRunning = false;
     private boolean chatDisabled = false;
+    private boolean warRunning = false;
+    private BukkitTask warTask;
     private org.bukkit.configuration.file.FileConfiguration data;
     private final Map<UUID, Long> protectionEnds = new HashMap<>();
     private final Map<UUID, Long> protectionOffline = new HashMap<>();
@@ -122,6 +124,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         if (teleportTask != null) teleportTask.cancel();
         if (shopBossBar != null) shopBossBar.removeAll();
         if (shopTimerTask != null) shopTimerTask.cancel();
+        if (warTask != null) warTask.cancel();
         protectionBars.values().forEach(BossBar::removeAll);
         saveData();
     }
@@ -192,6 +195,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             sender.sendMessage(msg("commands.reload", "&aConfig dan message.yml berhasil di-reload."));
             return true;
         }
+        if (args.length == 1 && args[0].equalsIgnoreCase("war")) { startWar(sender); return true; }
         if (args.length >= 1 && args[0].equalsIgnoreCase("roleplay")) {
             if (args.length == 1) { startRoleplay(sender, "normal"); return true; }
             if (args.length == 2 && args[1].equalsIgnoreCase("script")) { startRoleplay(sender, "script"); return true; }
@@ -280,7 +284,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         if (!sender.hasPermission("havoc.admin")) return Collections.emptyList();
         if (command.getName().equalsIgnoreCase("chat") && args.length == 1) return Arrays.asList("enable", "disable").stream().filter(x -> x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         if (command.getName().equalsIgnoreCase("bisikan")) return Collections.emptyList();
-        if (args.length == 1) return Arrays.asList("reload", "event", "roleplay", "shop", "tp", "tpback", "tpall").stream().filter(x -> x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
+        if (args.length == 1) return Arrays.asList("reload", "event", "roleplay", "war", "shop", "tp", "tpback", "tpall").stream().filter(x -> x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         if (args.length == 2 && args[0].equalsIgnoreCase("roleplay")) return Arrays.asList("script", "done");
         if (args.length == 2 && (args[0].equalsIgnoreCase("tp") || args[0].equalsIgnoreCase("tpback"))) { List<String> names = new ArrayList<>(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList()); names.add("all"); return names; }
         if (args.length == 2 && args[0].equalsIgnoreCase("event")) return Arrays.asList("mending", "totem");
@@ -306,6 +310,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         Inventory inv = Bukkit.createInventory(null, 27, mainTitle());
         inv.setItem(10, item(Material.ENDER_PEARL, msg("gui.main.teleport.name", "&bTeleport All"), msg("gui.main.teleport.lore", "&7Panggil semua pemain ke lokasimu.")));
         inv.setItem(11, item(Material.NETHER_STAR, msg("gui.main.event.name", "&6Event"), msg("gui.main.event.lore", "&7Atur chance dan mulai boost event.")));
+        inv.setItem(12, item(Material.RED_BANNER, msg("gui.main.war.name", "&cWar Countdown"), msg("gui.main.war.lore", "&7Mulai countdown perang 5 detik.")));
         inv.setItem(13, item(Material.WRITABLE_BOOK, msg("gui.main.roleplay-script.name", "&dRoleplay Script"), msg("gui.main.roleplay-script.lore", "&7Mulai roleplay versi script.")));
         inv.setItem(14, item(Material.FIREWORK_ROCKET, msg("gui.main.roleplay-done.name", "&aRoleplay Done"), msg("gui.main.roleplay-done.lore", "&7Akhiri sesi roleplay.")));
         inv.setItem(15, item(Material.WRITABLE_BOOK, msg("gui.main.roleplay.name", "&dRoleplay"), msg("gui.main.roleplay.lore", "&7Mulai pengumuman roleplay.")));
@@ -326,6 +331,41 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         inv.setItem(22, item(Material.EMERALD, msg("gui.event.shop-start.name", "&aBarter Shop Event"), msg("gui.event.shop-start.lore", "&7Mulai event shop untuk semua pemain.")));
         fill(inv);
         p.openInventory(inv);
+    }
+
+    private void startWar(CommandSender sender) {
+        if (warRunning) {
+            sender.sendMessage(msg("war.busy", "&cCountdown perang sedang berjalan."));
+            return;
+        }
+        warRunning = true;
+        Bukkit.broadcastMessage(msg("war.announcement", "&c[HAVOC] Countdown perang dimulai!"));
+        warTask = new BukkitRunnable() {
+            private int count = 5;
+            @Override public void run() {
+                if (count > 0) {
+                    String title = msg("war.countdown.title", "&c%count%").replace("%count%", String.valueOf(count));
+                    String subtitle = msg("war.countdown.subtitle", "&7Bersiaplah!");
+                    for (Player player : Bukkit.getOnlinePlayers()) {
+                        player.sendTitle(title, subtitle, 0, 20, 0);
+                    }
+                    playConfiguredSound("war-countdown", Bukkit.getOnlinePlayers());
+                    count--;
+                    return;
+                }
+                for (Player player : Bukkit.getOnlinePlayers()) {
+                    player.sendTitle(msg("war.start.title", "&4PERANG DIMULAI"),
+                            msg("war.start.subtitle", "&cBertarunglah!"), 10, 60, 10);
+                    player.getWorld().strikeLightningEffect(player.getLocation());
+                }
+                playConfiguredSound("war-start", Bukkit.getOnlinePlayers());
+                Bukkit.broadcastMessage(msg("war.started-announcement", "&c[HAVOC] PERANG DIMULAI!"));
+                warRunning = false;
+                warTask = null;
+                cancel();
+            }
+        }.runTaskTimer(this, 0L, 20L);
+        sender.sendMessage(msg("war.started", "&aCountdown perang dimulai."));
     }
 
     private void startRoleplay(CommandSender sender, String mode) {
@@ -382,6 +422,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         if (title.equals(mainTitle())) {
             if (e.getRawSlot() == 10) { p.closeInventory(); startMassTeleport(p, p.getLocation().clone()); }
             else if (e.getRawSlot() == 11) openEvent(p);
+            else if (e.getRawSlot() == 12) { p.closeInventory(); startWar(p); }
             else if (e.getRawSlot() == 13) { p.closeInventory(); startRoleplay(p, "script"); }
             else if (e.getRawSlot() == 14) { p.closeInventory(); finishRoleplay(p); }
             else if (e.getRawSlot() == 15) { p.closeInventory(); startRoleplay(p, "normal"); }
