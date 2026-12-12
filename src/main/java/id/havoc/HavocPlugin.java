@@ -31,7 +31,6 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
     private BukkitTask teleportTask;
     private boolean teleportRunning = false;
     private boolean chatDisabled = false;
-    private boolean warRunning = false;
     private org.bukkit.configuration.file.FileConfiguration data;
     private final Map<UUID, Long> protectionEnds = new HashMap<>();
     private final Map<UUID, Long> protectionOffline = new HashMap<>();
@@ -199,7 +198,6 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             if (args.length == 2 && args[1].equalsIgnoreCase("done")) { finishRoleplay(sender); return true; }
             sender.sendMessage(msg("roleplay.usage", "&cGunakan /hvc roleplay [script|done]")); return true;
         }
-        if (args.length == 1 && args[0].equalsIgnoreCase("war")) { startWar(sender); return true; }
         if (args.length >= 2 && args[0].equalsIgnoreCase("tp")) {
             if (!(sender instanceof Player p)) { sender.sendMessage(msg("commands.player-only", "&cCommand ini hanya bisa digunakan pemain.")); return true; }
             if (args[1].equalsIgnoreCase("all")) { startMassTeleport(sender, p.getLocation().clone()); return true; }
@@ -282,7 +280,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         if (!sender.hasPermission("havoc.admin")) return Collections.emptyList();
         if (command.getName().equalsIgnoreCase("chat") && args.length == 1) return Arrays.asList("enable", "disable").stream().filter(x -> x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         if (command.getName().equalsIgnoreCase("bisikan")) return Collections.emptyList();
-        if (args.length == 1) return Arrays.asList("reload", "event", "roleplay", "war", "shop", "tp", "tpback", "tpall").stream().filter(x -> x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
+        if (args.length == 1) return Arrays.asList("reload", "event", "roleplay", "shop", "tp", "tpback", "tpall").stream().filter(x -> x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         if (args.length == 2 && args[0].equalsIgnoreCase("roleplay")) return Arrays.asList("script", "done");
         if (args.length == 2 && (args[0].equalsIgnoreCase("tp") || args[0].equalsIgnoreCase("tpback"))) { List<String> names = new ArrayList<>(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList()); names.add("all"); return names; }
         if (args.length == 2 && args[0].equalsIgnoreCase("event")) return Arrays.asList("mending", "totem");
@@ -347,26 +345,6 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         Bukkit.broadcastMessage(msg("chat.enabled", "&aChat publik diaktifkan."));
         sender.sendMessage(msg("roleplay.done.started", "&aRoleplay ditandai selesai."));
     }
-    private void startWar(CommandSender sender) {
-        if (warRunning) { sender.sendMessage(msg("war.busy", "&cCountdown perang sedang berjalan.")); return; }
-        warRunning = true;
-        new BukkitRunnable() {
-            int count = 5;
-            @Override public void run() {
-                if (count > 0) {
-                    for (Player p : Bukkit.getOnlinePlayers()) p.sendTitle(msg("war.countdown.title", "&c%count%").replace("%count%", String.valueOf(count)), msg("war.countdown.subtitle", "&7Bersiaplah!"), 0, 20, 0);
-                    playConfiguredSound("war-countdown", Bukkit.getOnlinePlayers());
-                    for (Player p : Bukkit.getOnlinePlayers()) p.getWorld().strikeLightningEffect(p.getLocation());
-                    count--; return;
-                }
-                for (Player p : Bukkit.getOnlinePlayers()) p.sendTitle(msg("war.start.title", "&4PERANG DIMULAI"), msg("war.start.subtitle", "&cBertarunglah!"), 10, 60, 10);
-                playConfiguredSound("war-start", Bukkit.getOnlinePlayers());
-                Bukkit.broadcastMessage(msg("war.announcement", "&cPerang telah dimulai!"));
-                warRunning = false; cancel();
-            }
-        }.runTaskTimer(this, 0L, 20L);
-        sender.sendMessage(msg("war.started", "&aCountdown perang dimulai."));
-    }
     private void teleportBack(Player player) {
         Location previous = previousLocations.remove(player.getUniqueId());
         if (previous == null || previous.getWorld() == null) { player.sendMessage(msg("teleport.no-back", "&cLokasi sebelumnya tidak ditemukan.")); return; }
@@ -405,7 +383,6 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         if (title.equals(mainTitle())) {
             if (e.getRawSlot() == 10) { p.closeInventory(); startMassTeleport(p, p.getLocation().clone()); }
             else if (e.getRawSlot() == 11) openEvent(p);
-            else if (e.getRawSlot() == 12) { p.closeInventory(); startWar(p); }
             else if (e.getRawSlot() == 13) { p.closeInventory(); startRoleplay(p, "script"); }
             else if (e.getRawSlot() == 14) { p.closeInventory(); finishRoleplay(p); }
             else if (e.getRawSlot() == 15) { p.closeInventory(); startRoleplay(p, "normal"); }
