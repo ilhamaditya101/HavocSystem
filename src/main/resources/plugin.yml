@@ -8,7 +8,7 @@ commands:
   havoc:
     description: Havoc menu, events, and mass teleport
     aliases: [hvc]
-    usage: /havoc [reload|event|roleplay|war|tp|tpback|shop|tpall]
+    usage: /havoc [reload|event|roleplay|tp|tpback|shop|tpall]
   chat:
     description: Enable or disable public chat
     usage: /chat <enable|disable>
