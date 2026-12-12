@@ -388,6 +388,94 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         Bukkit.broadcastMessage(msg("chat.enabled", "&aChat publik diaktifkan."));
         sender.sendMessage(msg("roleplay.done.started", "&aRoleplay ditandai selesai."));
     }
+    private void startTeleportBack(CommandSender sender, List<Player> requestedPlayers) {
+        if (teleportRunning) {
+            sender.sendMessage(msg("teleport.busy", "&cHavoc Teleport sedang berjalan."));
+            return;
+        }
+        Map<UUID, Location> destinations = new LinkedHashMap<>();
+        List<Player> recipients = new ArrayList<>();
+        for (Player player : requestedPlayers) {
+            Location previous = previousLocations.get(player.getUniqueId());
+            if (previous != null && previous.getWorld() != null) {
+                recipients.add(player);
+                destinations.put(player.getUniqueId(), previous.clone());
+            } else {
+                player.sendMessage(msg("teleport.no-back", "&cLokasi sebelumnya tidak ditemukan."));
+            }
+        }
+        if (recipients.isEmpty()) {
+            sender.sendMessage(msg("teleport.no-back", "&cTidak ada lokasi sebelumnya yang tersimpan."));
+            return;
+        }
+
+        List<String> actionbarMessages = messages.getStringList("teleport.back-actionbar.messages");
+        if (actionbarMessages.isEmpty()) actionbarMessages = messages.getStringList("teleport.actionbar.messages");
+        if (actionbarMessages.isEmpty()) actionbarMessages = Arrays.asList("&6Incoming transmission...", "&fReturning players to previous locations.", "&cPrepare for return...");
+        final List<String> sequence = new ArrayList<>(actionbarMessages);
+        teleportRunning = true;
+        final long startedAt = System.currentTimeMillis();
+        final long minimumDelayMillis = Math.max(0, getConfig().getInt("teleport.delay-seconds", 10)) * 1000L;
+        int darknessDuration = Math.max(0, getConfig().getInt("teleport.effects.darkness.duration-seconds", 5));
+        int darknessLevel = Math.max(0, getConfig().getInt("teleport.effects.darkness.amplifier", 0));
+        int levitationDuration = Math.max(0, getConfig().getInt("teleport.effects.levitation.duration-seconds", 3));
+        int levitationLevel = Math.max(0, getConfig().getInt("teleport.effects.levitation.amplifier", 0));
+        for (Player player : recipients) {
+            if (darknessDuration > 0) player.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.DARKNESS, darknessDuration * 20, darknessLevel, true, false, true));
+            if (levitationDuration > 0) player.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.LEVITATION, levitationDuration * 20, levitationLevel, true, false, true));
+        }
+        Bukkit.broadcastMessage(msg("teleport.back-announcement", "&6[HAVOC] Mengembalikan pemain ke lokasi sebelumnya."));
+        int speed = Math.max(1, getConfig().getInt("teleport.actionbar.typing-speed-ticks", 2));
+        int pause = Math.max(0, getConfig().getInt("teleport.actionbar.pause-between-ticks", 20));
+        teleportTask = new BukkitRunnable() {
+            int messageIndex = 0, charIndex = 0, waitTicks = 0, characterCooldown = 0;
+            @Override public void run() {
+                if (messageIndex >= sequence.size()) {
+                    if (System.currentTimeMillis() - startedAt < minimumDelayMillis) {
+                        String finalMessage = color(sequence.get(sequence.size() - 1));
+                        for (Player player : recipients) if (player.isOnline()) player.sendActionBar(finalMessage);
+                        return;
+                    }
+                    for (Player player : recipients) {
+                        if (!player.isOnline()) continue;
+                        Location destination = destinations.get(player.getUniqueId());
+                        if (destination != null && destination.getWorld() != null) {
+                            player.teleport(destination);
+                            previousLocations.remove(player.getUniqueId());
+                            data.set("teleport.previous." + player.getUniqueId(), null);
+                            player.sendMessage(msg("teleport.back", "&aKembali ke lokasi sebelumnya."));
+                        }
+                    }
+                    saveData();
+                    String title = msg("teleport.back-completion.title", msg("teleport.completion.title", "&c&lHAVOC"));
+                    String subtitle = msg("teleport.back-completion.subtitle", msg("teleport.completion.subtitle", "&fYou have been teleported!"));
+                    int fadeIn = Math.max(0, getConfig().getInt("teleport.completion.fade-in", 10));
+                    int stay = Math.max(0, getConfig().getInt("teleport.completion.stay", 50));
+                    int fadeOut = Math.max(0, getConfig().getInt("teleport.completion.fade-out", 10));
+                    for (Player player : recipients) if (player.isOnline()) player.sendTitle(title, subtitle, fadeIn, stay, fadeOut);
+                    Bukkit.broadcastMessage(msg("teleport.back-completed-announcement", "&a[HAVOC] Pemain berhasil dikembalikan."));
+                    teleportRunning = false;
+                    teleportTask = null;
+                    cancel();
+                    return;
+                }
+                String message = sequence.get(messageIndex);
+                if (waitTicks > 0) { waitTicks--; return; }
+                if (characterCooldown > 0) { characterCooldown--; return; }
+                if (charIndex <= message.length()) {
+                    String rendered = color(message.substring(0, charIndex));
+                    for (Player player : recipients) if (player.isOnline()) player.sendActionBar(rendered);
+                    charIndex++;
+                    characterCooldown = speed - 1;
+                } else {
+                    messageIndex++;
+                    charIndex = 0;
+                    waitTicks = pause;
+                }
+            }
+        }.runTaskTimer(this, 0L, 1L);
+    }
+
     private void teleportBack(Player player) {
         Location previous = previousLocations.remove(player.getUniqueId());
         if (previous == null || previous.getWorld() == null) { player.sendMessage(msg("teleport.no-back", "&cLokasi sebelumnya tidak ditemukan.")); return; }
