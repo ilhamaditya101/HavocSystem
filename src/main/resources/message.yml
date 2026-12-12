@@ -120,3 +120,62 @@ editor:
     output: "&fSlot kanan = item yang diterima"
     close: "&aTutup menu untuk menyimpan."
   saved: "&aShop berhasil disimpan! &f%amount% trade tersimpan."
+
+chat:
+  usage: "&cGunakan /chat <enable|disable>"
+  disabled: "&c[HAVOC] Chat publik dinonaktifkan."
+  enabled: "&a[HAVOC] Chat publik diaktifkan."
+  blocked: "&cChat publik sedang dinonaktifkan."
+roleplay:
+  usage: "&cGunakan /hvc roleplay [script|done]"
+  script:
+    announcement: "&5[HAVOC] &dRoleplay Script dimulai!"
+    title: "&5ROLEPLAY"
+    subtitle: "&dIkuti alur roleplay yang telah disiapkan."
+  done:
+    title: "&aROLEPLAY SELESAI"
+    subtitle: "&fTerima kasih telah berpartisipasi."
+    started: "&aRoleplay ditandai selesai."
+war:
+  busy: "&cCountdown perang sedang berjalan."
+  started: "&aCountdown perang dimulai."
+  announcement: "&cPerang telah dimulai!"
+  countdown:
+    title: "&c%count%"
+    subtitle: "&7Bersiaplah!"
+  start:
+    title: "&4PERANG DIMULAI"
+    subtitle: "&cBertarunglah!"
+bisikan:
+  usage: "&cGunakan /bisikan <pesan>"
+  title: "&7ʙisikan"
+  announcement: "&8[ʙisikan] &7%text%"
+protection:
+  bossbar: "&aPerlindungan pemain baru"
+  started: "&aPerlindungan pemain baru aktif selama 2 jam."
+  ended: "&ePerlindungan pemain baru telah berakhir."
+  pvp-blocked: "&cPvP tidak dapat dilakukan selama perlindungan pemain baru aktif."
+teleport:
+  single: "&aKamu telah diteleportasikan."
+  back: "&aKembali ke lokasi sebelumnya."
+  no-back: "&cLokasi sebelumnya tidak ditemukan."
+gui:
+  main:
+    teleport:
+      name: "&bTeleport All"
+      lore: "&7Panggil semua pemain ke lokasimu."
+    war:
+      name: "&cWar"
+      lore: "&7Mulai countdown perang."
+    roleplay-script:
+      name: "&dRoleplay Script"
+      lore: "&7Mulai roleplay versi script."
+    roleplay-done:
+      name: "&aRoleplay Done"
+      lore: "&7Akhiri sesi roleplay."
+    chat:
+      name: "&eChat Toggle"
+      lore: "&7Status: %status%"
+    tpback:
+      name: "&bTeleport Back"
+      lore: "&7Kembalikan semua pemain ke lokasi sebelumnya."
