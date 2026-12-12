@@ -51,7 +51,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         if (!file.exists()) saveResource("message.yml", false);
         messages = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file);
         mergeDefaults(messages, org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new java.io.InputStreamReader(getResource("message.yml"))));
-        messages.save(file);
+        try { messages.save(file); } catch (java.io.IOException ex) { getLogger().severe("Could not save message.yml: " + ex.getMessage()); }
     }
     private void mergeDefaults(org.bukkit.configuration.file.FileConfiguration target, org.bukkit.configuration.file.FileConfiguration defaults) {
         for (String key : defaults.getKeys(true)) if (!target.contains(key)) target.set(key, defaults.get(key));
@@ -273,7 +273,11 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             return Collections.emptyList();
         }
         if (!sender.hasPermission("havoc.admin")) return Collections.emptyList();
-        if (args.length == 1) return Arrays.asList("reload", "event", "roleplay", "shop", "tpall").stream().filter(x -> x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
+        if (command.getName().equalsIgnoreCase("chat") && args.length == 1) return Arrays.asList("enable", "disable").stream().filter(x -> x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
+        if (command.getName().equalsIgnoreCase("bisikan")) return Collections.emptyList();
+        if (args.length == 1) return Arrays.asList("reload", "event", "roleplay", "war", "shop", "tp", "tpback", "tpall").stream().filter(x -> x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
+        if (args.length == 2 && args[0].equalsIgnoreCase("roleplay")) return Arrays.asList("script", "done");
+        if (args.length == 2 && (args[0].equalsIgnoreCase("tp") || args[0].equalsIgnoreCase("tpback"))) { List<String> names = new ArrayList<>(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList()); names.add("all"); return names; }
         if (args.length == 2 && args[0].equalsIgnoreCase("event")) return Arrays.asList("mending", "totem");
         if (args.length == 2 && args[0].equalsIgnoreCase("shop")) return Collections.singletonList("start");
         if (args.length == 3 && args[0].equalsIgnoreCase("event")) return Arrays.asList("start", "stop");
