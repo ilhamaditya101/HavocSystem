@@ -54,7 +54,13 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         try { messages.save(file); } catch (java.io.IOException ex) { getLogger().severe("Could not save message.yml: " + ex.getMessage()); }
     }
     private void mergeDefaults(org.bukkit.configuration.file.FileConfiguration target, org.bukkit.configuration.file.FileConfiguration defaults) {
-        for (String key : defaults.getKeys(true)) if (!target.contains(key)) target.set(key, defaults.get(key));
+        for (String key : defaults.getKeys(true)) {
+            if (defaults.isConfigurationSection(key)) {
+                if (!target.isConfigurationSection(key)) target.createSection(key);
+            } else if (!target.contains(key)) {
+                target.set(key, defaults.get(key));
+            }
+        }
     }
     private void loadData() {
         java.io.File file = new java.io.File(getDataFolder(), "data.yml");
@@ -181,6 +187,8 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         }
         if (args.length > 0 && args[0].equalsIgnoreCase("reload")) {
             reloadConfig();
+            mergeDefaults(getConfig(), org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new java.io.InputStreamReader(getResource("config.yml"))));
+            saveConfig();
             loadMessages();
             sender.sendMessage(msg("commands.reload", "&aConfig dan message.yml berhasil di-reload."));
             return true;
