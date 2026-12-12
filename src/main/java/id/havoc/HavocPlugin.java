@@ -123,6 +123,22 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
 
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String cmd = command.getName().toLowerCase(Locale.ROOT);
+        if (cmd.equals("chat")) {
+            if (!sender.hasPermission("havoc.admin")) { sender.sendMessage(msg("commands.no-permission", "&cKamu tidak punya izin.")); return true; }
+            if (args.length != 1 || !(args[0].equalsIgnoreCase("enable") || args[0].equalsIgnoreCase("disable"))) { sender.sendMessage(msg("chat.usage", "&cGunakan /chat <enable|disable>")); return true; }
+            chatDisabled = args[0].equalsIgnoreCase("disable");
+            Bukkit.broadcastMessage(msg(chatDisabled ? "chat.disabled" : "chat.enabled", chatDisabled ? "&cChat publik dinonaktifkan." : "&aChat publik diaktifkan."));
+            return true;
+        }
+        if (cmd.equals("bisikan")) {
+            if (!sender.hasPermission("havoc.admin")) { sender.sendMessage(msg("commands.no-permission", "&cKamu tidak punya izin.")); return true; }
+            if (args.length == 0) { sender.sendMessage(msg("bisikan.usage", "&cGunakan /bisikan <pesan>")); return true; }
+            String whisper = color(String.join(" ", args));
+            for (Player online : Bukkit.getOnlinePlayers()) online.sendTitle(msg("bisikan.title", "&7ʙisikan"), whisper, 10, 60, 10);
+            Bukkit.broadcastMessage(msg("bisikan.announcement", "&8[ʙisikan] &7%text%").replace("%text%", whisper));
+            playConfiguredSound("bisikan", Bukkit.getOnlinePlayers());
+            return true;
+        }
         if (cmd.equals("shop")) {
             if (args.length > 0 && args[0].equalsIgnoreCase("stop")) {
                 if (!sender.hasPermission("havoc.admin")) {
@@ -170,7 +186,26 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             sender.sendMessage(msg("commands.reload", "&aConfig dan message.yml berhasil di-reload."));
             return true;
         }
-        if (args.length == 1 && args[0].equalsIgnoreCase("roleplay")) { startRoleplay(sender); return true; }
+        if (args.length >= 1 && args[0].equalsIgnoreCase("roleplay")) {
+            if (args.length == 1) { startRoleplay(sender, "normal"); return true; }
+            if (args.length == 2 && args[1].equalsIgnoreCase("script")) { startRoleplay(sender, "script"); return true; }
+            if (args.length == 2 && args[1].equalsIgnoreCase("done")) { finishRoleplay(sender); return true; }
+            sender.sendMessage(msg("roleplay.usage", "&cGunakan /hvc roleplay [script|done]")); return true;
+        }
+        if (args.length == 1 && args[0].equalsIgnoreCase("war")) { startWar(sender); return true; }
+        if (args.length >= 2 && args[0].equalsIgnoreCase("tp")) {
+            if (!(sender instanceof Player p)) { sender.sendMessage(msg("commands.player-only", "&cCommand ini hanya bisa digunakan pemain.")); return true; }
+            if (args[1].equalsIgnoreCase("all")) { startMassTeleport(sender, p.getLocation().clone()); return true; }
+            Player target = Bukkit.getPlayerExact(args[1]);
+            if (target == null) sender.sendMessage(msg("commands.player-not-found", "&cPlayer tidak ditemukan atau sedang offline."));
+            else { previousLocations.put(target.getUniqueId(), target.getLocation().clone()); saveData(); target.teleport(p.getLocation()); target.sendMessage(msg("teleport.single", "&aKamu telah diteleportasikan.")); }
+            return true;
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("tpback")) {
+            if (args[1].equalsIgnoreCase("all")) Bukkit.getOnlinePlayers().forEach(this::teleportBack);
+            else { Player target = Bukkit.getPlayerExact(args[1]); if (target == null) sender.sendMessage(msg("commands.player-not-found", "&cPlayer tidak ditemukan atau sedang offline.")); else teleportBack(target); }
+            return true;
+        }
         if (args.length == 2 && args[0].equalsIgnoreCase("shop") && args[1].equalsIgnoreCase("start")) {
             startShopEvent(sender);
             return true;
@@ -279,13 +314,46 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         p.openInventory(inv);
     }
 
-    private void startRoleplay(CommandSender sender) {
-        Bukkit.broadcastMessage(msg("roleplay.announcement", "&5[HAVOC] &dEvent Roleplay dimulai!"));
-        String title = msg("roleplay.title", "&5ROLEPLAY");
-        String subtitle = msg("roleplay.subtitle", "&dPersiapkan karakter kalian!");
-        for (Player online : Bukkit.getOnlinePlayers()) online.sendTitle(title, subtitle, 10, 60, 10);
-        playConfiguredSound("roleplay", Bukkit.getOnlinePlayers());
+    private void startRoleplay(CommandSender sender, String mode) {
+        String root = mode.equals("script") ? "roleplay.script." : "roleplay.";
+        Bukkit.broadcastMessage(msg(root + "announcement", "&5[HAVOC] &dEvent Roleplay dimulai!"));
+        for (Player online : Bukkit.getOnlinePlayers()) online.sendTitle(msg(root + "title", "&5ROLEPLAY"), msg(root + "subtitle", "&dPersiapkan karakter kalian!"), 10, 60, 10);
+        playConfiguredSound(mode.equals("script") ? "roleplay-script" : "roleplay", Bukkit.getOnlinePlayers());
+        chatDisabled = true;
+        Bukkit.broadcastMessage(msg("chat.disabled", "&cChat publik dinonaktifkan."));
         sender.sendMessage(msg("roleplay.started", "&aRoleplay berhasil dimulai."));
+    }
+    private void finishRoleplay(CommandSender sender) {
+        for (Player p : Bukkit.getOnlinePlayers()) p.sendTitle(msg("roleplay.done.title", "&aROLEPLAY SELESAI"), msg("roleplay.done.subtitle", "&fTerima kasih telah berpartisipasi."), 10, 60, 10);
+        playConfiguredSound("roleplay-done", Bukkit.getOnlinePlayers());
+        chatDisabled = false;
+        Bukkit.broadcastMessage(msg("chat.enabled", "&aChat publik diaktifkan."));
+        sender.sendMessage(msg("roleplay.done.started", "&aRoleplay ditandai selesai."));
+    }
+    private void startWar(CommandSender sender) {
+        if (warRunning) { sender.sendMessage(msg("war.busy", "&cCountdown perang sedang berjalan.")); return; }
+        warRunning = true;
+        new BukkitRunnable() {
+            int count = 5;
+            @Override public void run() {
+                if (count > 0) {
+                    for (Player p : Bukkit.getOnlinePlayers()) p.sendTitle(msg("war.countdown.title", "&c%count%").replace("%count%", String.valueOf(count)), msg("war.countdown.subtitle", "&7Bersiaplah!"), 0, 20, 0);
+                    playConfiguredSound("war-countdown", Bukkit.getOnlinePlayers());
+                    for (Player p : Bukkit.getOnlinePlayers()) p.getWorld().strikeLightningEffect(p.getLocation());
+                    count--; return;
+                }
+                for (Player p : Bukkit.getOnlinePlayers()) p.sendTitle(msg("war.start.title", "&4PERANG DIMULAI"), msg("war.start.subtitle", "&cBertarunglah!"), 10, 60, 10);
+                playConfiguredSound("war-start", Bukkit.getOnlinePlayers());
+                Bukkit.broadcastMessage(msg("war.announcement", "&cPerang telah dimulai!"));
+                warRunning = false; cancel();
+            }
+        }.runTaskTimer(this, 0L, 20L);
+        sender.sendMessage(msg("war.started", "&aCountdown perang dimulai."));
+    }
+    private void teleportBack(Player player) {
+        Location previous = previousLocations.remove(player.getUniqueId());
+        if (previous == null || previous.getWorld() == null) { player.sendMessage(msg("teleport.no-back", "&cLokasi sebelumnya tidak ditemukan.")); return; }
+        player.teleport(previous); player.sendMessage(msg("teleport.back", "&aKembali ke lokasi sebelumnya.")); saveData();
     }
 
     private void fill(Inventory inv) {
