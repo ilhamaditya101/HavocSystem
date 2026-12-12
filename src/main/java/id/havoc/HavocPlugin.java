@@ -131,7 +131,6 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             return true;
         }
         if (cmd.equals("bisikan")) {
-            if (!sender.hasPermission("havoc.admin")) { sender.sendMessage(msg("commands.no-permission", "&cKamu tidak punya izin.")); return true; }
             if (args.length == 0) { sender.sendMessage(msg("bisikan.usage", "&cGunakan /bisikan <pesan>")); return true; }
             String whisper = color(String.join(" ", args));
             for (Player online : Bukkit.getOnlinePlayers()) online.sendTitle(msg("bisikan.title", "&7ʙisikan"), whisper, 10, 60, 10);
