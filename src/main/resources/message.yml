@@ -11,9 +11,6 @@ gui:
     teleport:
       name: "&bTeleport All"
       lore: "&7Panggil semua pemain ke lokasimu."
-    war:
-      name: "&cWar"
-      lore: "&7Mulai countdown perang."
     roleplay-script:
       name: "&dRoleplay Script"
       lore: "&7Mulai roleplay versi script."
@@ -158,16 +155,6 @@ chat:
   blocked: "&cChat publik sedang dinonaktifkan."
   status-enabled: "&aAktif"
   status-disabled: "&cNonaktif"
-war:
-  busy: "&cCountdown perang sedang berjalan."
-  started: "&aCountdown perang dimulai."
-  announcement: "&cPerang telah dimulai!"
-  countdown:
-    title: "&c%count%"
-    subtitle: "&7Bersiaplah!"
-  start:
-    title: "&4PERANG DIMULAI"
-    subtitle: "&cBertarunglah!"
 bisikan:
   usage: "&cGunakan /bisikan <pesan>"
   title: "&7ʙisikan"
