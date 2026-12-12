@@ -519,7 +519,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             else if (e.getRawSlot() == 14) { p.closeInventory(); finishRoleplay(p); }
             else if (e.getRawSlot() == 15) { p.closeInventory(); startRoleplay(p, "normal"); }
             else if (e.getRawSlot() == 16) { chatDisabled = !chatDisabled; Bukkit.broadcastMessage(msg(chatDisabled ? "chat.disabled" : "chat.enabled", chatDisabled ? "&cChat publik dinonaktifkan." : "&aChat publik diaktifkan.")); openMain(p); }
-            else if (e.getRawSlot() == 22) { p.closeInventory(); Bukkit.getOnlinePlayers().forEach(this::teleportBack); }
+            else if (e.getRawSlot() == 22) { p.closeInventory(); startTeleportBack(p, new ArrayList<>(Bukkit.getOnlinePlayers())); }
             return;
         }
         if (!title.equals(eventTitle())) return;
