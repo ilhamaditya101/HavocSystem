@@ -196,11 +196,11 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             return true;
         }
         if (args.length == 1 && args[0].equalsIgnoreCase("war")) { startWar(sender); return true; }
-        if (args.length >= 1 && args[0].equalsIgnoreCase("roleplay")) {
-            if (args.length == 1) { startRoleplay(sender, "normal"); return true; }
-            if (args.length == 2 && args[1].equalsIgnoreCase("script")) { startRoleplay(sender, "script"); return true; }
+        if (args.length >= 1 && args[0].equalsIgnoreCase("rp")) {
+            if (args.length == 2 && args[1].equalsIgnoreCase("nsc")) { startRoleplay(sender, "normal"); return true; }
+            if (args.length == 2 && args[1].equalsIgnoreCase("sc")) { startRoleplay(sender, "script"); return true; }
             if (args.length == 2 && args[1].equalsIgnoreCase("done")) { finishRoleplay(sender); return true; }
-            sender.sendMessage(msg("roleplay.usage", "&cGunakan /hvc roleplay [script|done]")); return true;
+            sender.sendMessage(msg("roleplay.usage", "&cGunakan /hvc rp <nsc|sc|done>")); return true;
         }
         if (args.length >= 2 && args[0].equalsIgnoreCase("tp")) {
             if (!(sender instanceof Player p)) { sender.sendMessage(msg("commands.player-only", "&cCommand ini hanya bisa digunakan pemain.")); return true; }
@@ -211,8 +211,12 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             return true;
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("tpback")) {
-            if (args[1].equalsIgnoreCase("all")) Bukkit.getOnlinePlayers().forEach(this::teleportBack);
-            else { Player target = Bukkit.getPlayerExact(args[1]); if (target == null) sender.sendMessage(msg("commands.player-not-found", "&cPlayer tidak ditemukan atau sedang offline.")); else teleportBack(target); }
+            if (args[1].equalsIgnoreCase("all")) startTeleportBack(sender, new ArrayList<>(Bukkit.getOnlinePlayers()));
+            else {
+                Player target = Bukkit.getPlayerExact(args[1]);
+                if (target == null) sender.sendMessage(msg("commands.player-not-found", "&cPlayer tidak ditemukan atau sedang offline."));
+                else startTeleportBack(sender, Collections.singletonList(target));
+            }
             return true;
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("shop") && args[1].equalsIgnoreCase("start")) {
@@ -285,7 +289,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         if (command.getName().equalsIgnoreCase("chat") && args.length == 1) return Arrays.asList("enable", "disable").stream().filter(x -> x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         if (command.getName().equalsIgnoreCase("bisikan")) return Collections.emptyList();
         if (args.length == 1) return Arrays.asList("reload", "event", "roleplay", "war", "shop", "tp", "tpback", "tpall").stream().filter(x -> x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
-        if (args.length == 2 && args[0].equalsIgnoreCase("roleplay")) return Arrays.asList("script", "done");
+        if (args.length == 2 && args[0].equalsIgnoreCase("rp")) return Arrays.asList("nsc", "sc", "done");
         if (args.length == 2 && (args[0].equalsIgnoreCase("tp") || args[0].equalsIgnoreCase("tpback"))) { List<String> names = new ArrayList<>(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList()); names.add("all"); return names; }
         if (args.length == 2 && args[0].equalsIgnoreCase("event")) return Arrays.asList("mending", "totem");
         if (args.length == 2 && args[0].equalsIgnoreCase("shop")) return Collections.singletonList("start");
