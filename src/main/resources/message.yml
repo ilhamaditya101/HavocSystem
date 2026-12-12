@@ -8,6 +8,24 @@ gui:
     roleplay:
       name: "&dRoleplay"
       lore: "&7Mulai pengumuman roleplay."
+    teleport:
+      name: "&bTeleport All"
+      lore: "&7Panggil semua pemain ke lokasimu."
+    war:
+      name: "&cWar"
+      lore: "&7Mulai countdown perang."
+    roleplay-script:
+      name: "&dRoleplay Script"
+      lore: "&7Mulai roleplay versi script."
+    roleplay-done:
+      name: "&aRoleplay Done"
+      lore: "&7Akhiri sesi roleplay."
+    chat:
+      name: "&eChat Toggle"
+      lore: "&7Status: %status%"
+    tpback:
+      name: "&bTeleport Back"
+      lore: "&7Kembalikan semua pemain ke lokasi sebelumnya."
   event:
     title: "&0Event"
     mending-start:
@@ -57,6 +75,15 @@ roleplay:
   title: "&5ROLEPLAY"
   subtitle: "&dPersiapkan karakter kalian!"
   started: "&aRoleplay berhasil dimulai."
+  usage: "&cGunakan /hvc roleplay [script|done]"
+  script:
+    announcement: "&5[HAVOC] &dRoleplay Script dimulai!"
+    title: "&5ROLEPLAY"
+    subtitle: "&dIkuti alur roleplay yang telah disiapkan."
+  done:
+    title: "&aROLEPLAY SELESAI"
+    subtitle: "&fTerima kasih telah berpartisipasi."
+    started: "&aRoleplay ditandai selesai."
 
 events:
   mending:
@@ -104,6 +131,9 @@ teleport:
       - "&cPrepare for teleportation..."
   busy: "&cHavoc Teleport sedang berjalan."
   no-players: "&cTidak ada player online."
+  single: "&aKamu telah diteleportasikan."
+  back: "&aKembali ke lokasi sebelumnya."
+  no-back: "&cLokasi sebelumnya tidak ditemukan."
   announcement: "&6[HAVOC] Havoc Teleport dimulai."
   completed-announcement: "&a[HAVOC] Semua player berhasil diteleportasikan."
   completion:
@@ -126,16 +156,6 @@ chat:
   disabled: "&c[HAVOC] Chat publik dinonaktifkan."
   enabled: "&a[HAVOC] Chat publik diaktifkan."
   blocked: "&cChat publik sedang dinonaktifkan."
-roleplay:
-  usage: "&cGunakan /hvc roleplay [script|done]"
-  script:
-    announcement: "&5[HAVOC] &dRoleplay Script dimulai!"
-    title: "&5ROLEPLAY"
-    subtitle: "&dIkuti alur roleplay yang telah disiapkan."
-  done:
-    title: "&aROLEPLAY SELESAI"
-    subtitle: "&fTerima kasih telah berpartisipasi."
-    started: "&aRoleplay ditandai selesai."
 war:
   busy: "&cCountdown perang sedang berjalan."
   started: "&aCountdown perang dimulai."
@@ -155,27 +175,3 @@ protection:
   started: "&aPerlindungan pemain baru aktif selama 2 jam."
   ended: "&ePerlindungan pemain baru telah berakhir."
   pvp-blocked: "&cPvP tidak dapat dilakukan selama perlindungan pemain baru aktif."
-teleport:
-  single: "&aKamu telah diteleportasikan."
-  back: "&aKembali ke lokasi sebelumnya."
-  no-back: "&cLokasi sebelumnya tidak ditemukan."
-gui:
-  main:
-    teleport:
-      name: "&bTeleport All"
-      lore: "&7Panggil semua pemain ke lokasimu."
-    war:
-      name: "&cWar"
-      lore: "&7Mulai countdown perang."
-    roleplay-script:
-      name: "&dRoleplay Script"
-      lore: "&7Mulai roleplay versi script."
-    roleplay-done:
-      name: "&aRoleplay Done"
-      lore: "&7Akhiri sesi roleplay."
-    chat:
-      name: "&eChat Toggle"
-      lore: "&7Status: %status%"
-    tpback:
-      name: "&bTeleport Back"
-      lore: "&7Kembalikan semua pemain ke lokasi sebelumnya."
