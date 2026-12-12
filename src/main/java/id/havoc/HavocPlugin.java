@@ -362,7 +362,8 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
     private void teleportBack(Player player) {
         Location previous = previousLocations.remove(player.getUniqueId());
         if (previous == null || previous.getWorld() == null) { player.sendMessage(msg("teleport.no-back", "&cLokasi sebelumnya tidak ditemukan.")); return; }
-        player.teleport(previous); player.sendMessage(msg("teleport.back", "&aKembali ke lokasi sebelumnya.")); saveData();
+        player.teleport(previous); player.sendMessage(msg("teleport.back", "&aKembali ke lokasi sebelumnya."));
+        data.set("teleport.previous." + player.getUniqueId(), null); saveData();
     }
 
     private void fill(Inventory inv) {
@@ -743,7 +744,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
     }
 
     @EventHandler public void onPublicChat(io.papermc.paper.event.player.AsyncChatEvent e) {
-        if (chatDisabled && !e.getPlayer().hasPermission("havoc.admin")) { e.setCancelled(true); e.getPlayer().sendMessage(msg("chat.blocked", "&cChat publik sedang dinonaktifkan.")); }
+        if (chatDisabled && !e.getPlayer().hasPermission("havoc.admin")) { e.setCancelled(true); Player player=e.getPlayer(); String blocked=msg("chat.blocked", "&cChat publik sedang dinonaktifkan."); Bukkit.getScheduler().runTask(this, () -> player.sendMessage(blocked)); }
     }
     @EventHandler public void onPlayerQuit(org.bukkit.event.player.PlayerQuitEvent e) {
         UUID id=e.getPlayer().getUniqueId(); Long end=protectionEnds.remove(id);
