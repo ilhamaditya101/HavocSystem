@@ -61,3 +61,28 @@ sounds:
     sound: ""
     volume: 1.0
     pitch: 1.0
+
+protection:
+  duration-seconds: 7200
+
+sounds:
+  bisikan:
+    sound: ""
+    volume: 1.0
+    pitch: 1.0
+  roleplay-script:
+    sound: ""
+    volume: 1.0
+    pitch: 1.0
+  roleplay-done:
+    sound: ""
+    volume: 1.0
+    pitch: 1.0
+  war-countdown:
+    sound: ""
+    volume: 1.0
+    pitch: 1.0
+  war-start:
+    sound: ""
+    volume: 1.0
+    pitch: 1.0
