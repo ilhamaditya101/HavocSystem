@@ -306,7 +306,6 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         Inventory inv = Bukkit.createInventory(null, 27, mainTitle());
         inv.setItem(10, item(Material.ENDER_PEARL, msg("gui.main.teleport.name", "&bTeleport All"), msg("gui.main.teleport.lore", "&7Panggil semua pemain ke lokasimu.")));
         inv.setItem(11, item(Material.NETHER_STAR, msg("gui.main.event.name", "&6Event"), msg("gui.main.event.lore", "&7Atur chance dan mulai boost event.")));
-        inv.setItem(12, item(Material.RED_BANNER, msg("gui.main.war.name", "&cWar"), msg("gui.main.war.lore", "&7Mulai countdown perang.")));
         inv.setItem(13, item(Material.WRITABLE_BOOK, msg("gui.main.roleplay-script.name", "&dRoleplay Script"), msg("gui.main.roleplay-script.lore", "&7Mulai roleplay versi script.")));
         inv.setItem(14, item(Material.FIREWORK_ROCKET, msg("gui.main.roleplay-done.name", "&aRoleplay Done"), msg("gui.main.roleplay-done.lore", "&7Akhiri sesi roleplay.")));
         inv.setItem(15, item(Material.WRITABLE_BOOK, msg("gui.main.roleplay.name", "&dRoleplay"), msg("gui.main.roleplay.lore", "&7Mulai pengumuman roleplay.")));
