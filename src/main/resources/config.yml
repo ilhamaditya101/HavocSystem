@@ -73,14 +73,6 @@ sounds:
     sound: ""
     volume: 1.0
     pitch: 1.0
-  war-countdown:
-    sound: ""
-    volume: 1.0
-    pitch: 1.0
-  war-start:
-    sound: ""
-    volume: 1.0
-    pitch: 1.0
 
 protection:
   duration-seconds: 7200
