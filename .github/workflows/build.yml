@@ -1,7 +1,7 @@
 name: Build Havoc
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: [ "main", "master", "feature/havoc-1.2.0" ]
   pull_request:
   workflow_dispatch:
 jobs:
@@ -22,4 +22,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Havoc-Plugin
-          path: target/Havoc-1.1.5.jar
+          path: target/*.jar
