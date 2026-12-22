@@ -139,20 +139,34 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String cmd = command.getName().toLowerCase(Locale.ROOT);
         if (cmd.equals("protect")) {
-            if (!sender.hasPermission("havoc.admin")) { sender.sendMessage(msg("commands.no-permission", "&cKamu tidak punya izin.")); return true; }
-            if (args.length != 2 || !args[0].equalsIgnoreCase("disable")) {
-                sender.sendMessage(msg("protection.usage", "&cGunakan /protect disable <player>")); return true;
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage(msg("protection.player-only", "&cCommand ini hanya bisa digunakan pemain."));
+                return true;
             }
-            UUID id = Bukkit.getOfflinePlayer(args[1]).getUniqueId();
-            if (protectionDisabled.contains(id)) { sender.sendMessage(msg("protection.already-disabled", "&eProtection sudah dinonaktifkan permanen.")); return true; }
-            protectionDisabled.add(id); protectionEnds.remove(id); protectionOffline.remove(id);
-            BossBar bar = protectionBars.remove(id); if (bar != null) bar.removeAll();
-            List<String> seen = data.getStringList("protection.seen");
-            if (!seen.contains(id.toString())) seen.add(id.toString());
-            data.set("protection.seen", seen); saveData();
-            Player online = Bukkit.getPlayer(id);
-            if (online != null) online.sendMessage(msg("protection.disabled-target", "&cProtection akunmu dinonaktifkan permanen oleh admin."));
-            sender.sendMessage(msg("protection.disabled", "&aProtection %player% dinonaktifkan permanen.").replace("%player%", args[1]));
+            if (args.length != 1 || !args[0].equalsIgnoreCase("disable")) {
+                player.sendMessage(msg("protection.usage", "&cGunakan /protect disable"));
+                return true;
+            }
+            UUID id = player.getUniqueId();
+            if (protectionDisabled.contains(id)) {
+                player.sendMessage(msg("protection.already-disabled", "&eProtection akunmu sudah dinonaktifkan permanen."));
+                return true;
+            }
+            Long activeEnd = protectionEnds.get(id);
+            Long offlineRemaining = protectionOffline.get(id);
+            boolean hasActiveProtection = (activeEnd != null && activeEnd > System.currentTimeMillis())
+                    || (offlineRemaining != null && offlineRemaining > 0L);
+            if (!hasActiveProtection) {
+                player.sendMessage(msg("protection.not-active", "&eKamu tidak memiliki protection yang sedang aktif."));
+                return true;
+            }
+            protectionDisabled.add(id);
+            protectionEnds.remove(id);
+            protectionOffline.remove(id);
+            BossBar bar = protectionBars.remove(id);
+            if (bar != null) bar.removeAll();
+            saveData();
+            player.sendMessage(msg("protection.self-disabled", "&aProtection akunmu berhasil dinonaktifkan permanen."));
             return true;
         }
         if (cmd.equals("chat")) {
@@ -320,8 +334,8 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
 
     @Override public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (command.getName().equalsIgnoreCase("protect")) {
-            if (args.length == 1) return Collections.singletonList("disable");
-            if (args.length == 2 && args[0].equalsIgnoreCase("disable")) return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
+            if (args.length == 1) return Collections.singletonList("disable").stream()
+                    .filter(x -> x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
             return Collections.emptyList();
         }
         if (command.getName().equalsIgnoreCase("shop")) {
