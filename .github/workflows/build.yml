@@ -1,4 +1,4 @@
-name: Build Havoc
+name: Build Requiem
 on:
   push:
     branches: [ "main", "master", "feature/havoc-1.2.0" ]
