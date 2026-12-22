@@ -1,13 +1,31 @@
 # Semua teks yang ditampilkan plugin dapat diubah dari file ini.
 gui:
   main:
-    title: "&0Havoc Hardcore System"
+    title: "&0ʀᴇǫᴜɪᴇᴍ Hardcore System"
     event:
       name: "&6Event"
       lore: "&7Atur chance dan mulai boost event."
     roleplay:
       name: "&dRoleplay"
       lore: "&7Mulai pengumuman roleplay."
+    teleport:
+      name: "&bTeleport All"
+      lore: "&7Panggil semua pemain ke lokasimu."
+    roleplay-script:
+      name: "&dRoleplay Script"
+      lore: "&7Mulai roleplay versi script."
+    roleplay-done:
+      name: "&aRoleplay Done"
+      lore: "&7Akhiri sesi roleplay."
+    chat:
+      name: "&eChat Toggle"
+      lore: "&7Status: %status%"
+    tpback:
+      name: "&bTeleport Back"
+      lore: "&7Kembalikan semua pemain ke lokasi sebelumnya."
+    war:
+      name: "&cWar Countdown"
+      lore: "&7Mulai countdown perang 5 detik."
   event:
     title: "&0Event"
     mending-start:
@@ -37,48 +55,57 @@ gui:
   shop-editor:
     title: "&0Shop Editor - Input / Output"
   barter-shop:
-    title: "&aHavoc Barter Shop"
+    title: "&aʀᴇǫᴜɪᴇᴍ Barter Shop"
 
 commands:
   reload: "&aConfig dan message.yml berhasil di-reload."
   no-permission: "&cKamu tidak punya izin."
   player-only: "&cCommand ini hanya bisa digunakan pemain."
   shop-usage: "&cPenggunaan: /shop, /shop edit, atau /shop stop"
-  event-usage: "&cGunakan: /havoc event <mending|totem> <start|stop>"
+  event-usage: "&cGunakan: /requiem event <mending|totem> <start|stop>"
   world-not-found: "&cWorld tujuan tidak ditemukan."
   invalid-coordinates: "&cKoordinat harus berupa angka."
   player-not-found: "&cPlayer tidak ditemukan atau sedang offline."
-  tpall-usage: "&cGunakan: /havoc tpall <x> <y> <z> atau /havoc tpall <player|here>"
-  havoc-usage: "&cPenggunaan: /havoc [reload|event|roleplay|shop|tpall]"
+  tpall-usage: "&cGunakan: /requiem tpall <x> <y> <z> atau /requiem tpall <player|here>"
+  havoc-usage: "&cPenggunaan: /requiem [reload|event|roleplay|war|tp|tpback|shop|tpall]"
   invalid-usage: "&cPenggunaan command tidak valid."
 
 roleplay:
-  announcement: "&5[HAVOC] &dEvent Roleplay dimulai!"
+  announcement: "&5[ʀᴇǫᴜɪᴇᴍ] &dEvent Roleplay dimulai!"
   title: "&5ROLEPLAY"
   subtitle: "&dPersiapkan karakter kalian!"
   started: "&aRoleplay berhasil dimulai."
+  usage: "&cGunakan /rq rp <nsc|sc|done>"
+  script:
+    announcement: "&5[ʀᴇǫᴜɪᴇᴍ] &dRoleplay Script dimulai!"
+    title: "&5ROLEPLAY"
+    subtitle: "&dIkuti alur roleplay yang telah disiapkan."
+  done:
+    title: "&aROLEPLAY SELESAI"
+    subtitle: "&fTerima kasih telah berpartisipasi."
+    started: "&aRoleplay ditandai selesai."
 
 events:
   mending:
-    announcement: "&6[HAVOC] &eMending Boost dimulai! Chance mancing meningkat."
+    announcement: "&6[ʀᴇǫᴜɪᴇᴍ] &eMending Boost dimulai! Chance mancing meningkat."
     title: "&6MENDING BOOST"
     subtitle: "&eChance Mending meningkat!"
     bossbar: "&6Mending Boost &eaktif"
     started: "&aEvent Mending berhasil dimulai."
     stopped: "&aEvent Mending berhasil dihentikan."
     not-active: "&cEvent Mending sedang tidak aktif."
-    stopped-announcement: "&c[HAVOC] Event Mending dihentikan oleh admin."
-    ended-announcement: "&c[HAVOC] Event Mending telah berakhir."
+    stopped-announcement: "&c[ʀᴇǫᴜɪᴇᴍ] Event Mending dihentikan oleh admin."
+    ended-announcement: "&c[ʀᴇǫᴜɪᴇᴍ] Event Mending telah berakhir."
   totem:
-    announcement: "&6[HAVOC] &eTotem Boost dimulai! Chance Totem meningkat."
+    announcement: "&6[ʀᴇǫᴜɪᴇᴍ] &eTotem Boost dimulai! Chance Totem meningkat."
     title: "&6TOTEM BOOST"
     subtitle: "&eChance Totem meningkat!"
     bossbar: "&6Totem Boost &eaktif"
     started: "&aEvent Totem berhasil dimulai."
     stopped: "&aEvent Totem berhasil dihentikan."
     not-active: "&cEvent Totem sedang tidak aktif."
-    stopped-announcement: "&c[HAVOC] Event Totem dihentikan oleh admin."
-    ended-announcement: "&c[HAVOC] Event Totem telah berakhir."
+    stopped-announcement: "&c[ʀᴇǫᴜɪᴇᴍ] Event Totem dihentikan oleh admin."
+    ended-announcement: "&c[ʀᴇǫᴜɪᴇᴍ] Event Totem telah berakhir."
 
 shop:
   not-active: "&cShop event sedang tidak aktif."
@@ -88,12 +115,12 @@ shop:
   no-trades: "&cBelum ada trade yang tersedia. Admin bisa mengaturnya dengan /shop edit."
   saved: "&aShop berhasil disimpan! &f%amount% trade tersimpan."
   event:
-    announcement: "&a[HAVOC] &fBarter Shop telah dibuka! Gunakan &e/shop&f untuk barter."
+    announcement: "&a[ʀᴇǫᴜɪᴇᴍ] &fBarter Shop telah dibuka! Gunakan &e/shop&f untuk barter."
     title: "&aBARTER SHOP"
     subtitle: "&eTukar item selama event berlangsung!"
-    bossbar: "&aHavoc Barter Shop"
-    ended-announcement: "&c[HAVOC] Barter Shop telah ditutup."
-    stopped-announcement: "&c[HAVOC] Barter Shop dihentikan oleh admin."
+    bossbar: "&aʀᴇǫᴜɪᴇᴍ Barter Shop"
+    ended-announcement: "&c[ʀᴇǫᴜɪᴇᴍ] Barter Shop telah ditutup."
+    stopped-announcement: "&c[ʀᴇǫᴜɪᴇᴍ] Barter Shop dihentikan oleh admin."
     started: "&aBarter Shop event berhasil dimulai. Semua pemain sekarang bisa memakai /shop."
 
 teleport:
@@ -102,12 +129,25 @@ teleport:
       - "&6Incoming transmission..."
       - "&fAll players are being summoned."
       - "&cPrepare for teleportation..."
-  busy: "&cHavoc Teleport sedang berjalan."
+  busy: "&cʀᴇǫᴜɪᴇᴍ Teleport sedang berjalan."
   no-players: "&cTidak ada player online."
-  announcement: "&6[HAVOC] Havoc Teleport dimulai."
-  completed-announcement: "&a[HAVOC] Semua player berhasil diteleportasikan."
+  single: "&aKamu telah diteleportasikan."
+  back: "&aKembali ke lokasi sebelumnya."
+  back-announcement: "&6[ʀᴇǫᴜɪᴇᴍ] Mengembalikan pemain ke lokasi sebelumnya."
+  back-completed-announcement: "&a[ʀᴇǫᴜɪᴇᴍ] Pemain berhasil dikembalikan."
+  back-actionbar:
+    messages:
+      - "&6Incoming transmission..."
+      - "&fReturning players to previous locations."
+      - "&cPrepare for return..."
+  back-completion:
+    title: "&c&lʀᴇǫᴜɪᴇᴍ"
+    subtitle: "&fYou have returned to your previous location."
+  no-back: "&cLokasi sebelumnya tidak ditemukan."
+  announcement: "&6[ʀᴇǫᴜɪᴇᴍ] ʀᴇǫᴜɪᴇᴍ Teleport dimulai."
+  completed-announcement: "&a[ʀᴇǫᴜɪᴇᴍ] Semua player berhasil diteleportasikan."
   completion:
-    title: "&c&lHAVOC"
+    title: "&c&lʀᴇǫᴜɪᴇᴍ"
     subtitle: "&fYou have been teleported!"
 
 editor:
@@ -120,3 +160,41 @@ editor:
     output: "&fSlot kanan = item yang diterima"
     close: "&aTutup menu untuk menyimpan."
   saved: "&aShop berhasil disimpan! &f%amount% trade tersimpan."
+
+chat:
+  usage: "&cGunakan /chat <enable|disable>"
+  disabled: "&c[ʀᴇǫᴜɪᴇᴍ] Chat publik dinonaktifkan."
+  enabled: "&a[ʀᴇǫᴜɪᴇᴍ] Chat publik diaktifkan."
+  blocked: "&cChat publik sedang dinonaktifkan."
+  status-enabled: "&aAktif"
+  status-disabled: "&cNonaktif"
+bisikan:
+  usage: "&cGunakan /bisikan <pesan>"
+  title: "&7ʙisikan"
+  announcement: "&8[ʙisikan] &7%text%"
+protection:
+  usage: "&cGunakan /protect disable"
+  player-only: "&cCommand ini hanya bisa digunakan pemain."
+  already-disabled: "&eProtection akunmu sudah dinonaktifkan permanen."
+  not-active: "&eKamu tidak memiliki protection yang sedang aktif."
+  self-disabled: "&aProtection akunmu berhasil dinonaktifkan permanen."
+  usage: "&cGunakan /protect disable <player>"
+  already-disabled: "&eProtection pemain tersebut sudah dinonaktifkan permanen."
+  disabled: "&aProtection %player% berhasil dinonaktifkan permanen."
+  disabled-target: "&cProtection akunmu dinonaktifkan permanen oleh admin."
+  bossbar: "&aPerlindungan pemain baru"
+  started: "&aPerlindungan pemain baru aktif selama 2 jam."
+  ended: "&ePerlindungan pemain baru telah berakhir."
+  pvp-blocked: "&cPvP tidak dapat dilakukan selama perlindungan pemain baru aktif."
+
+war:
+  busy: "&cCountdown perang sedang berjalan."
+  started: "&aCountdown perang dimulai."
+  announcement: "&c[ʀᴇǫᴜɪᴇᴍ] Countdown perang dimulai!"
+  countdown:
+    title: "&c%count%"
+    subtitle: "&7Bersiaplah!"
+  start:
+    title: "&4PERANG DIMULAI"
+    subtitle: "&cBertarunglah!"
+  started-announcement: "&c[ʀᴇǫᴜɪᴇᴍ] PERANG DIMULAI!"

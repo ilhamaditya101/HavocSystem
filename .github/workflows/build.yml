@@ -1,7 +1,7 @@
-name: Build Havoc
+name: Build Requiem
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: [ "main", "master", "feature/havoc-1.2.0", "requiem-full-restore" ]
   pull_request:
   workflow_dispatch:
 jobs:
@@ -21,5 +21,5 @@ jobs:
       - name: Upload plugin JAR
         uses: actions/upload-artifact@v4
         with:
-          name: Havoc-Plugin
-          path: target/Havoc-1.1.5.jar
+          name: Requiem
+          path: target/requiem.jar
