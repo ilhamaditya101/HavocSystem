@@ -23,7 +23,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.*;
 
-public final class ʀᴇǫᴜɪᴇᴍPlugin extends JavaPlugin implements Listener, CommandExecutor, TabCompleter {
+public final class HavocPlugin extends JavaPlugin implements Listener, CommandExecutor, TabCompleter {
     private final Map<String, Long> activeUntil = new HashMap<>();
     private final Map<String, Double> activeBoosts = new HashMap<>();
     private final Map<String, BossBar> bossBars = new HashMap<>();
