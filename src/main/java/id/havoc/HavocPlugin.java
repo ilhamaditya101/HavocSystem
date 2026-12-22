@@ -252,7 +252,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             if (!seen.contains(id.toString())) seen.add(id.toString());
             data.set("protection.seen", seen); saveData();
             Player online = Bukkit.getPlayer(id);
-            if (online != null) online.sendMessage(msg("protection.disabled-target", "&cProtection akunmu dinonaktifkan permanen oleh admin."));
+            if (online != null) sendConfiguredMessage(online, msg("protection.disabled-target", "&cProtection akunmu dinonaktifkan permanen oleh admin."));
             sendConfiguredMessage(sender, msg("protection.disabled", "&aProtection %player% dinonaktifkan permanen.").replace("%player%", args[2]));
             return true;
         }
@@ -649,7 +649,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             }
         }
         saveConfig();
-        e.getPlayer().sendMessage(msg("editor.saved", "&aShop berhasil disimpan! &f%amount% trade tersimpan.").replace("%amount%", String.valueOf(offer)));
+        sendConfiguredMessage(e.getPlayer(), msg("editor.saved", "&aShop berhasil disimpan! &f%amount% trade tersimpan.").replace("%amount%", String.valueOf(offer)));
     }
 
     private boolean isRealItem(ItemStack stack) {
@@ -743,7 +743,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                 shopBossBar.setProgress(Math.max(0.0, Math.min(1.0, millis / (duration * 1000.0))));
             }
         }.runTaskTimer(this, 0L, 20L);
-        starter.sendMessage(msg("shop.event.started", "&aBarter Shop event berhasil dimulai. Semua pemain sekarang bisa memakai /shop."));
+        sendConfiguredMessage(starter, msg("shop.event.started", "&aBarter Shop event berhasil dimulai. Semua pemain sekarang bisa memakai /shop."));
         playConfiguredSound("shop-open", Bukkit.getOnlinePlayers());
     }
 
@@ -836,7 +836,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             }
         }.runTaskTimer(this, 0L, 20L);
         boostTasks.put(type, task);
-        initiator.sendMessage(msg("events." + type + ".started", "&aEvent boost berhasil dimulai."));
+        sendConfiguredMessage(initiator, msg("events." + type + ".started", "&aEvent boost berhasil dimulai."));
         playConfiguredSound(type, Bukkit.getOnlinePlayers());
     }
 
@@ -997,7 +997,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         if(e.getDamager() instanceof Player p)attacker=p;
         else if(e.getDamager() instanceof Projectile projectile && projectile.getShooter() instanceof Player p)attacker=p;
         if((attacker!=null&&protectionEnds.containsKey(attacker.getUniqueId()))||protectionEnds.containsKey(victim.getUniqueId())){
-            e.setCancelled(true);if(attacker!=null)attacker.sendMessage(msg("protection.pvp-blocked","&cPvP tidak dapat dilakukan selama perlindungan pemain baru aktif."));
+            e.setCancelled(true);if(attacker!=null)sendConfiguredMessage(attacker,msg("protection.pvp-blocked","&cPvP tidak dapat dilakukan selama perlindungan pemain baru aktif."));
         }
     }
     @EventHandler public void onFish(PlayerFishEvent e) {
