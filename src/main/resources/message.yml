@@ -173,6 +173,10 @@ bisikan:
   title: "&7ʙisikan"
   announcement: "&8[ʙisikan] &7%text%"
 protection:
+  usage: "&cGunakan /protect disable <player>"
+  already-disabled: "&eProtection pemain tersebut sudah dinonaktifkan permanen."
+  disabled: "&aProtection %player% berhasil dinonaktifkan permanen."
+  disabled-target: "&cProtection akunmu dinonaktifkan permanen oleh admin."
   bossbar: "&aPerlindungan pemain baru"
   started: "&aPerlindungan pemain baru aktif selama 2 jam."
   ended: "&ePerlindungan pemain baru telah berakhir."
