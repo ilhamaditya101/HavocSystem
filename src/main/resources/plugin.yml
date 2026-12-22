@@ -5,10 +5,10 @@ api-version: '1.21'
 author: Havoc
 description: Havoc Hardcore System
 commands:
-  havoc:
-    description: Havoc menu, events, and mass teleport
-    aliases: [hvc]
-    usage: /havoc [reload|event|roleplay|shop|tpall]
+  requiem:
+    description: Requiem menu, events, and mass teleport
+    aliases: [rq]
+    usage: /requiem [reload|event|roleplay|shop|tpall]
   shop:
     description: Open the Havoc barter shop
     usage: /shop [edit|stop]
