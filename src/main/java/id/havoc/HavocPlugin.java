@@ -86,7 +86,14 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         try { data.save(new java.io.File(getDataFolder(), "data.yml")); } catch (java.io.IOException ex) { getLogger().severe("Could not save data.yml: " + ex.getMessage()); }
     }
     private String msg(String path, String fallback) {
-        return color(messages == null ? fallback : messages.getString(path, fallback));
+        String value = messages == null ? fallback : messages.getString(path, fallback);
+        return value == null ? "" : color(value);
+    }
+    private void sendConfiguredMessage(CommandSender recipient, String message) {
+        if (recipient != null && message != null && !message.isBlank()) recipient.sendMessage(message);
+    }
+    private void broadcastConfiguredMessage(String message) {
+        if (message != null && !message.isBlank()) Bukkit.broadcastMessage(message);
     }
     private void playConfiguredSound(String path, Collection<? extends Player> players) {
         String raw = getConfig().getString("sounds." + path + ".sound", "");
@@ -486,6 +493,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         int levitationDuration = Math.max(0, getConfig().getInt("teleport.effects.levitation.duration-seconds", 3));
         int levitationLevel = Math.max(0, getConfig().getInt("teleport.effects.levitation.amplifier", 0));
         applyTeleportEffects(recipients);
+        playConfiguredSound("tpback-start", recipients);
         broadcastConfiguredMessage(msg("teleport.back-announcement", "&6[ʀᴇǫᴜɪᴇᴍ] Mengembalikan pemain ke lokasi sebelumnya."));
         int speed = Math.max(1, getConfig().getInt("teleport.actionbar.typing-speed-ticks", 2));
         int pause = Math.max(0, getConfig().getInt("teleport.actionbar.pause-between-ticks", 20));
@@ -516,7 +524,8 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                     int stay = Math.max(0, getConfig().getInt("teleport.completion.stay", 50));
                     int fadeOut = Math.max(0, getConfig().getInt("teleport.completion.fade-out", 10));
                     for (Player player : recipients) if (player.isOnline()) player.sendTitle(title, subtitle, fadeIn, stay, fadeOut);
-                    broadcastConfiguredMessage(msg("teleport.back-completed-announcement", "&a[ʀᴇǫᴜɪᴇᴍ] Pemain berhasil dikembalikan."));\n                    playConfiguredSound("tpback-end", recipients);
+                    broadcastConfiguredMessage(msg("teleport.back-completed-announcement", "&a[ʀᴇǫᴜɪᴇᴍ] Pemain berhasil dikembalikan."));
+                    playConfiguredSound("tpback-end", recipients);\n                    playConfiguredSound("tpback-end", recipients);
                     teleportRunning = false;
                     teleportTask = null;
                     cancel();
@@ -868,6 +877,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         int levitationDuration = Math.max(0, getConfig().getInt("teleport.effects.levitation.duration-seconds", 3));
         int levitationLevel = Math.max(0, getConfig().getInt("teleport.effects.levitation.amplifier", 0));
         applyTeleportEffects(recipients);
+        playConfiguredSound("tpall-start", recipients);
         broadcastConfiguredMessage(msg("teleport.announcement", "&6[ʀᴇǫᴜɪᴇᴍ] ʀᴇǫᴜɪᴇᴍ Teleport dimulai."));
         int speed = Math.max(1, getConfig().getInt("teleport.actionbar.typing-speed-ticks", 2));
         int pause = Math.max(0, getConfig().getInt("teleport.actionbar.pause-between-ticks", 20));
@@ -896,7 +906,8 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                     int stay = Math.max(0, getConfig().getInt("teleport.completion.stay", 50));
                     int fadeOut = Math.max(0, getConfig().getInt("teleport.completion.fade-out", 10));
                     for (Player player : recipients) if (player.isOnline()) player.sendTitle(title, subtitle, fadeIn, stay, fadeOut);
-                    broadcastConfiguredMessage(msg("teleport.completed-announcement", "&a[ʀᴇǫᴜɪᴇᴍ] Semua player berhasil diteleportasikan."));\n                    playConfiguredSound("tpall-end", recipients);
+                    broadcastConfiguredMessage(msg("teleport.completed-announcement", "&a[ʀᴇǫᴜɪᴇᴍ] Semua player berhasil diteleportasikan."));
+                    playConfiguredSound("tpall-end", recipients);\n                    playConfiguredSound("tpall-end", recipients);
                     teleportRunning = false;
                     teleportTask = null;
                     cancel();
