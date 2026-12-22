@@ -1,14 +1,14 @@
-name: Havoc
+name: Requiem
 version: 1.2.0
 main: id.havoc.HavocPlugin
 api-version: '1.21'
 author: Havoc
-description: Havoc Hardcore System
+description: Requiem Hardcore System
 commands:
-  havoc:
-    description: Havoc menu, events, and mass teleport
-    aliases: [hvc]
-    usage: /havoc [reload|event|rp|war|tp|tpback|shop|tpall]
+  requiem:
+    description: Requiem menu, events, and mass teleport
+    aliases: [rq]
+    usage: /requiem [reload|event|rp|war|tp|tpback|shop|tpall]
   chat:
     description: Enable or disable public chat
     usage: /chat <enable|disable>
@@ -16,12 +16,12 @@ commands:
     description: Broadcast a whisper title
     usage: /bisikan <text>
   shop:
-    description: Open the Havoc barter shop
+    description: Open the Requiem barter shop
     usage: /shop [edit|stop]
   protect:
     description: Permanently disable your own newbie protection
     usage: /protect disable
 permissions:
   havoc.admin:
-    description: Allows using Havoc menus, events, and mass teleport
+    description: Allows using Requiem menus, events, and mass teleport
     default: op
