@@ -1,7 +1,7 @@
-name: Build Requiem (self protection opt-out)
+name: Build Requiem
 on:
   push:
-    branches: [ "main", "master", "feature/havoc-1.2.0" ]
+    branches: [ "main", "master", "feature/havoc-1.2.0", "requiem-full-restore" ]
   pull_request:
   workflow_dispatch:
 jobs:
@@ -22,4 +22,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Requiem
-          path: target/Requiem.jar
+          path: target/requiem.jar
