@@ -969,7 +969,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
     }
 
     @EventHandler public void onPublicChat(io.papermc.paper.event.player.AsyncChatEvent e) {
-        if (chatDisabled && !e.getPlayer().hasPermission("havoc.admin")) { e.setCancelled(true); Player player=e.getPlayer(); String blocked=msg("chat.blocked", "&cChat publik sedang dinonaktifkan."); Bukkit.getScheduler().runTask(this, () -> player.sendMessage(blocked)); }
+        if (chatDisabled && !e.getPlayer().hasPermission("havoc.admin")) { e.setCancelled(true); Player player=e.getPlayer(); String blocked=msg("chat.blocked", "&cChat publik sedang dinonaktifkan."); Bukkit.getScheduler().runTask(this, () -> sendConfiguredMessage(player, blocked)); }
     }
     @EventHandler public void onPlayerQuit(org.bukkit.event.player.PlayerQuitEvent e) {
         UUID id=e.getPlayer().getUniqueId();
