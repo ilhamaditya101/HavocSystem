@@ -36,6 +36,8 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
     private org.bukkit.configuration.file.FileConfiguration data;
     private final Map<UUID, Long> protectionEnds = new HashMap<>();
     private final Map<UUID, Long> protectionOffline = new HashMap<>();
+    private final Set<UUID> protectionDisabled = new HashSet<>();
+    private final Set<UUID> frozenPlayers = new HashSet<>();
     private final Map<UUID, BossBar> protectionBars = new HashMap<>();
     private final Map<UUID, Location> previousLocations = new HashMap<>();
     private BossBar shopBossBar;
@@ -70,6 +72,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             try { protectionOffline.put(UUID.fromString(id), data.getLong("protection.remaining." + id)); } catch (IllegalArgumentException ignored) {}
         }
         for (String id : data.getStringList("protection.seen")) { try { protectionOffline.putIfAbsent(UUID.fromString(id), -1L); } catch (IllegalArgumentException ignored) {} }
+        for (String id : data.getStringList("protection.disabled")) { try { protectionDisabled.add(UUID.fromString(id)); } catch (IllegalArgumentException ignored) {} }
         for (String id : data.getConfigurationSection("teleport.previous") == null ? Collections.<String>emptySet() : data.getConfigurationSection("teleport.previous").getKeys(false)) {
             try { Location loc = data.getLocation("teleport.previous." + id); if (loc != null) previousLocations.put(UUID.fromString(id), loc); } catch (IllegalArgumentException ignored) {}
         }
@@ -77,6 +80,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
     private void saveData() {
         if (data == null) return;
         for (Map.Entry<UUID, Long> entry : protectionOffline.entrySet()) data.set("protection.remaining." + entry.getKey(), entry.getValue());
+        data.set("protection.disabled", protectionDisabled.stream().map(UUID::toString).toList());
         for (Map.Entry<UUID, Long> entry : protectionEnds.entrySet()) data.set("protection.remaining." + entry.getKey(), Math.max(0L, entry.getValue() - System.currentTimeMillis()));
         for (Map.Entry<UUID, Location> entry : previousLocations.entrySet()) data.set("teleport.previous." + entry.getKey(), entry.getValue());
         try { data.save(new java.io.File(getDataFolder(), "data.yml")); } catch (java.io.IOException ex) { getLogger().severe("Could not save data.yml: " + ex.getMessage()); }
@@ -195,6 +199,22 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             sender.sendMessage(msg("commands.reload", "&aConfig dan message.yml berhasil di-reload."));
             return true;
         }
+        if (args.length >= 1 && args[0].equalsIgnoreCase("protect")) {
+            if (args.length != 3 || !args[1].equalsIgnoreCase("disable")) {
+                sender.sendMessage(msg("protection.usage", "&cGunakan /hvc protect disable <player>")); return true;
+            }
+            UUID id = Bukkit.getOfflinePlayer(args[2]).getUniqueId();
+            if (protectionDisabled.contains(id)) { sender.sendMessage(msg("protection.already-disabled", "&eProtection sudah dinonaktifkan permanen.")); return true; }
+            protectionDisabled.add(id); protectionEnds.remove(id); protectionOffline.remove(id);
+            BossBar bar = protectionBars.remove(id); if (bar != null) bar.removeAll();
+            List<String> seen = data.getStringList("protection.seen");
+            if (!seen.contains(id.toString())) seen.add(id.toString());
+            data.set("protection.seen", seen); saveData();
+            Player online = Bukkit.getPlayer(id);
+            if (online != null) online.sendMessage(msg("protection.disabled-target", "&cProtection akunmu dinonaktifkan permanen oleh admin."));
+            sender.sendMessage(msg("protection.disabled", "&aProtection %player% dinonaktifkan permanen.").replace("%player%", args[2]));
+            return true;
+        }
         if (args.length == 1 && args[0].equalsIgnoreCase("war")) { startWar(sender); return true; }
         if (args.length >= 1 && args[0].equalsIgnoreCase("rp")) {
             if (args.length == 2 && args[1].equalsIgnoreCase("nsc")) { startRoleplay(sender, "normal"); return true; }
@@ -207,7 +227,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             if (args[1].equalsIgnoreCase("all")) { startMassTeleport(sender, p.getLocation().clone()); return true; }
             Player target = Bukkit.getPlayerExact(args[1]);
             if (target == null) sender.sendMessage(msg("commands.player-not-found", "&cPlayer tidak ditemukan atau sedang offline."));
-            else { previousLocations.put(target.getUniqueId(), target.getLocation().clone()); saveData(); target.teleport(p.getLocation()); target.sendMessage(msg("teleport.single", "&aKamu telah diteleportasikan.")); }
+            else startMassTeleport(sender, p.getLocation().clone(), Collections.singletonList(target));
             return true;
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("tpback")) {
@@ -288,7 +308,9 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         if (!sender.hasPermission("havoc.admin")) return Collections.emptyList();
         if (command.getName().equalsIgnoreCase("chat") && args.length == 1) return Arrays.asList("enable", "disable").stream().filter(x -> x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         if (command.getName().equalsIgnoreCase("bisikan")) return Collections.emptyList();
-        if (args.length == 1) return Arrays.asList("reload", "event", "roleplay", "war", "shop", "tp", "tpback", "tpall").stream().filter(x -> x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
+        if (args.length == 1) return Arrays.asList("reload", "event", "roleplay", "war", "shop", "tp", "tpback", "tpall", "protect").stream().filter(x -> x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
+        if (args.length == 2 && args[0].equalsIgnoreCase("protect")) return Collections.singletonList("disable");
+        if (args.length == 3 && args[0].equalsIgnoreCase("protect") && args[1].equalsIgnoreCase("disable")) return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
         if (args.length == 2 && args[0].equalsIgnoreCase("rp")) return Arrays.asList("nsc", "sc", "done");
         if (args.length == 2 && (args[0].equalsIgnoreCase("tp") || args[0].equalsIgnoreCase("tpback"))) { List<String> names = new ArrayList<>(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList()); names.add("all"); return names; }
         if (args.length == 2 && args[0].equalsIgnoreCase("event")) return Arrays.asList("mending", "totem");
@@ -420,10 +442,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         int darknessLevel = Math.max(0, getConfig().getInt("teleport.effects.darkness.amplifier", 0));
         int levitationDuration = Math.max(0, getConfig().getInt("teleport.effects.levitation.duration-seconds", 3));
         int levitationLevel = Math.max(0, getConfig().getInt("teleport.effects.levitation.amplifier", 0));
-        for (Player player : recipients) {
-            if (darknessDuration > 0) player.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.DARKNESS, darknessDuration * 20, darknessLevel, true, false, true));
-            if (levitationDuration > 0) player.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.LEVITATION, levitationDuration * 20, levitationLevel, true, false, true));
-        }
+        applyTeleportEffects(recipients);
         Bukkit.broadcastMessage(msg("teleport.back-announcement", "&6[HAVOC] Mengembalikan pemain ke lokasi sebelumnya."));
         int speed = Math.max(1, getConfig().getInt("teleport.actionbar.typing-speed-ticks", 2));
         int pause = Math.max(0, getConfig().getInt("teleport.actionbar.pause-between-ticks", 20));
@@ -440,6 +459,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                         if (!player.isOnline()) continue;
                         Location destination = destinations.get(player.getUniqueId());
                         if (destination != null && destination.getWorld() != null) {
+                            frozenPlayers.remove(player.getUniqueId());
                             player.teleport(destination);
                             previousLocations.remove(player.getUniqueId());
                             data.set("teleport.previous." + player.getUniqueId(), null);
@@ -784,6 +804,10 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
     }
 
     private void startMassTeleport(CommandSender sender, Location destination) {
+        startMassTeleport(sender, destination, new ArrayList<>(Bukkit.getOnlinePlayers()));
+    }
+
+    private void startMassTeleport(CommandSender sender, Location destination, List<Player> requestedPlayers) {
         if (teleportRunning) {
             sender.sendMessage(msg("teleport.busy", "&cHavoc Teleport sedang berjalan."));
             return;
@@ -791,7 +815,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         List<String> actionbarMessages = this.messages.getStringList("teleport.actionbar.messages");
         if (actionbarMessages.isEmpty()) actionbarMessages = Arrays.asList("&6Incoming transmission...", "&fAll players are being summoned.", "&cPrepare for teleportation...");
         final List<String> sequence = new ArrayList<>(actionbarMessages);
-        final List<Player> recipients = new ArrayList<>(Bukkit.getOnlinePlayers());
+        final List<Player> recipients = new ArrayList<>(requestedPlayers);
         if (recipients.isEmpty()) { sender.sendMessage(msg("teleport.no-players", "&cTidak ada player online.")); return; }
         teleportRunning = true;
         final long teleportStartedAt = System.currentTimeMillis();
@@ -800,10 +824,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         int darknessLevel = Math.max(0, getConfig().getInt("teleport.effects.darkness.amplifier", 0));
         int levitationDuration = Math.max(0, getConfig().getInt("teleport.effects.levitation.duration-seconds", 3));
         int levitationLevel = Math.max(0, getConfig().getInt("teleport.effects.levitation.amplifier", 0));
-        for (Player player : recipients) {
-            if (darknessDuration > 0) player.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.DARKNESS, darknessDuration * 20, darknessLevel, true, false, true));
-            if (levitationDuration > 0) player.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.LEVITATION, levitationDuration * 20, levitationLevel, true, false, true));
-        }
+        applyTeleportEffects(recipients);
         Bukkit.broadcastMessage(msg("teleport.announcement", "&6[HAVOC] Havoc Teleport dimulai."));
         int speed = Math.max(1, getConfig().getInt("teleport.actionbar.typing-speed-ticks", 2));
         int pause = Math.max(0, getConfig().getInt("teleport.actionbar.pause-between-ticks", 20));
@@ -819,7 +840,12 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                         for (Player player : recipients) if (player.isOnline()) player.sendActionBar(finalMessage);
                         return;
                     }
-                    for (Player player : recipients) if (player.isOnline()) { previousLocations.put(player.getUniqueId(), player.getLocation().clone()); player.teleport(destination); }
+                    for (Player player : recipients) if (player.isOnline()) {
+                        previousLocations.put(player.getUniqueId(), player.getLocation().clone());
+                        frozenPlayers.remove(player.getUniqueId());
+                        player.teleport(destination);
+                        player.sendMessage(msg("teleport.single", "&aKamu telah diteleportasikan."));
+                    }
                     saveData();
                     String title = msg("teleport.completion.title", "&c&lHAVOC");
                     String subtitle = msg("teleport.completion.subtitle", "&fYou have been teleported!");
@@ -851,6 +877,31 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         }.runTaskTimer(this, 0L, 1L);
     }
 
+    private void applyTeleportEffects(Collection<? extends Player> players) {
+        ConfigurationSection effects = getConfig().getConfigurationSection("teleport.effects");
+        if (effects != null) for (String key : effects.getKeys(false)) {
+            ConfigurationSection section = effects.getConfigurationSection(key);
+            if (section == null) continue;
+            org.bukkit.potion.PotionEffectType type = org.bukkit.potion.PotionEffectType.getByName(key.toUpperCase(Locale.ROOT));
+            if (type == null) { getLogger().warning("Unknown teleport effect: " + key); continue; }
+            int seconds = Math.max(0, section.getInt("duration-seconds", 0));
+            int amplifier = Math.max(0, section.getInt("amplifier", 0));
+            if (seconds > 0) for (Player player : players)
+                player.addPotionEffect(new org.bukkit.potion.PotionEffect(type, seconds * 20, amplifier, true, false, true));
+        }
+        if (getConfig().getBoolean("teleport.freeze.enabled", true))
+            for (Player player : players) frozenPlayers.add(player.getUniqueId());
+    }
+
+    @EventHandler
+    public void onTeleportFreeze(org.bukkit.event.player.PlayerMoveEvent event) {
+        Player player = event.getPlayer();
+        if (!frozenPlayers.contains(player.getUniqueId()) || event instanceof org.bukkit.event.player.PlayerTeleportEvent) return;
+        Location from = event.getFrom(), to = event.getTo();
+        if (to != null && (from.getX() != to.getX() || from.getY() != to.getY() || from.getZ() != to.getZ() || from.getWorld() != to.getWorld()))
+            event.setTo(new Location(from.getWorld(), from.getX(), from.getY(), from.getZ(), to.getYaw(), to.getPitch()));
+    }
+
     private double chance(String type) {
         String path = type.equals("mending") ? "fishing.mending-chance" : "evoker.totem-chance";
         double base = getConfig().getDouble(path);
@@ -869,7 +920,9 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         BossBar bar=protectionBars.remove(id); if(bar!=null)bar.removeAll(); saveData();
     }
     private void resumeProtection(Player player) {
-        UUID id=player.getUniqueId(); List<String> seen=data.getStringList("protection.seen"); String key=id.toString();
+        UUID id=player.getUniqueId();
+        if (protectionDisabled.contains(id)) return;
+        List<String> seen=data.getStringList("protection.seen"); String key=id.toString();
         if(!seen.contains(key)){seen.add(key);data.set("protection.seen",seen);protectionOffline.put(id,(long)Math.max(1,getConfig().getInt("protection.duration-seconds",7200))*1000L);}
         Long remaining=protectionOffline.remove(id); if(remaining==null||remaining<=0L){saveData();return;}
         long end=System.currentTimeMillis()+remaining; protectionEnds.put(id,end);
