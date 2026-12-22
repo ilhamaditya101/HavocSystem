@@ -1,7 +1,7 @@
-name: Build Havoc
+name: Build Requiem
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: [ "main", "master", "requiem-command-update" ]
   pull_request:
   workflow_dispatch:
 jobs:
@@ -21,5 +21,6 @@ jobs:
       - name: Upload plugin JAR
         uses: actions/upload-artifact@v4
         with:
-          name: Havoc-Plugin
-          path: target/Havoc-1.1.5.jar
+          name: Requiem-Plugin
+          path: target/*.jar
+          if-no-files-found: error
