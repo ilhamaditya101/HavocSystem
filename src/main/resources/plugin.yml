@@ -18,6 +18,9 @@ commands:
   shop:
     description: Open the Havoc barter shop
     usage: /shop [edit|stop]
+  protect:
+    description: Permanently disable newbie protection for a player
+    usage: /protect disable <player>
 permissions:
   havoc.admin:
     description: Allows using Havoc menus, events, and mass teleport
