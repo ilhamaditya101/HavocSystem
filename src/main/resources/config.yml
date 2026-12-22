@@ -30,6 +30,11 @@ teleport:
     levitation:
       duration-seconds: 3
       amplifier: 0
+    slowness:
+      duration-seconds: 10
+      amplifier: 10 # Level XI, atur 0 untuk Slowness I
+  freeze:
+    enabled: true # Tidak bisa bergerak/lompat, tetapi tetap bisa melihat ke sekeliling
   actionbar:
     typing-speed-ticks: 2 # 1 tick = 0.05 detik
     pause-between-ticks: 20
