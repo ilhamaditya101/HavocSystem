@@ -140,16 +140,16 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         String cmd = command.getName().toLowerCase(Locale.ROOT);
         if (cmd.equals("protect")) {
             if (!(sender instanceof Player player)) {
-                sender.sendMessage(msg("protection.player-only", "&cCommand ini hanya bisa digunakan pemain."));
+                sendConfiguredMessage(sender, msg("protection.player-only", "&cCommand ini hanya bisa digunakan pemain."));
                 return true;
             }
             if (args.length != 1 || !args[0].equalsIgnoreCase("disable")) {
-                player.sendMessage(msg("protection.usage", "&cGunakan /protect disable"));
+                sendConfiguredMessage(player, msg("protection.usage", "&cGunakan /protect disable"));
                 return true;
             }
             UUID id = player.getUniqueId();
             if (protectionDisabled.contains(id)) {
-                player.sendMessage(msg("protection.already-disabled", "&eProtection akunmu sudah dinonaktifkan permanen."));
+                sendConfiguredMessage(player, msg("protection.already-disabled", "&eProtection akunmu sudah dinonaktifkan permanen."));
                 return true;
             }
             Long activeEnd = protectionEnds.get(id);
@@ -157,7 +157,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             boolean hasActiveProtection = (activeEnd != null && activeEnd > System.currentTimeMillis())
                     || (offlineRemaining != null && offlineRemaining > 0L);
             if (!hasActiveProtection) {
-                player.sendMessage(msg("protection.not-active", "&eKamu tidak memiliki protection yang sedang aktif."));
+                sendConfiguredMessage(player, msg("protection.not-active", "&eKamu tidak memiliki protection yang sedang aktif."));
                 return true;
             }
             protectionDisabled.add(id);
@@ -166,28 +166,28 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             BossBar bar = protectionBars.remove(id);
             if (bar != null) bar.removeAll();
             saveData();
-            player.sendMessage(msg("protection.self-disabled", "&aProtection akunmu berhasil dinonaktifkan permanen."));
+            sendConfiguredMessage(player, msg("protection.self-disabled", "&aProtection akunmu berhasil dinonaktifkan permanen."));
             return true;
         }
         if (cmd.equals("chat")) {
-            if (!sender.hasPermission("havoc.admin")) { sender.sendMessage(msg("commands.no-permission", "&cKamu tidak punya izin.")); return true; }
-            if (args.length != 1 || !(args[0].equalsIgnoreCase("enable") || args[0].equalsIgnoreCase("disable"))) { sender.sendMessage(msg("chat.usage", "&cGunakan /chat <enable|disable>")); return true; }
+            if (!sender.hasPermission("havoc.admin")) { sendConfiguredMessage(sender, msg("commands.no-permission", "&cKamu tidak punya izin.")); return true; }
+            if (args.length != 1 || !(args[0].equalsIgnoreCase("enable") || args[0].equalsIgnoreCase("disable"))) { sendConfiguredMessage(sender, msg("chat.usage", "&cGunakan /chat <enable|disable>")); return true; }
             chatDisabled = args[0].equalsIgnoreCase("disable");
-            Bukkit.broadcastMessage(msg(chatDisabled ? "chat.disabled" : "chat.enabled", chatDisabled ? "&cChat publik dinonaktifkan." : "&aChat publik diaktifkan."));
+            broadcastConfiguredMessage(msg(chatDisabled ? "chat.disabled" : "chat.enabled", chatDisabled ? "&cChat publik dinonaktifkan." : "&aChat publik diaktifkan."));
             return true;
         }
         if (cmd.equals("bisikan")) {
-            if (args.length == 0) { sender.sendMessage(msg("bisikan.usage", "&cGunakan /bisikan <pesan>")); return true; }
+            if (args.length == 0) { sendConfiguredMessage(sender, msg("bisikan.usage", "&cGunakan /bisikan <pesan>")); return true; }
             String whisper = color(String.join(" ", args));
             for (Player online : Bukkit.getOnlinePlayers()) online.sendTitle(msg("bisikan.title", "&7ʙisikan"), whisper, 10, 60, 10);
-            Bukkit.broadcastMessage(msg("bisikan.announcement", "&8[ʙisikan] &7%text%").replace("%text%", whisper));
+            broadcastConfiguredMessage(msg("bisikan.announcement", "&8[ʙisikan] &7%text%").replace("%text%", whisper));
             playConfiguredSound("bisikan", Bukkit.getOnlinePlayers());
             return true;
         }
         if (cmd.equals("shop")) {
             if (args.length > 0 && args[0].equalsIgnoreCase("stop")) {
                 if (!sender.hasPermission("havoc.admin")) {
-                    sender.sendMessage(msg("commands.no-permission", "&cKamu tidak punya izin."));
+                    sendConfiguredMessage(sender, msg("commands.no-permission", "&cKamu tidak punya izin."));
                     return true;
                 }
                 stopShopEvent(sender);
@@ -195,26 +195,26 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             }
             if (args.length > 0 && args[0].equalsIgnoreCase("edit")) {
                 if (!sender.hasPermission("havoc.admin")) {
-                    sender.sendMessage(msg("commands.no-permission", "&cKamu tidak punya izin."));
+                    sendConfiguredMessage(sender, msg("commands.no-permission", "&cKamu tidak punya izin."));
                     return true;
                 }
                 if (!(sender instanceof Player player)) {
-                    sender.sendMessage(msg("commands.player-only", "&cCommand ini hanya bisa digunakan pemain."));
+                    sendConfiguredMessage(sender, msg("commands.player-only", "&cCommand ini hanya bisa digunakan pemain."));
                     return true;
                 }
                 openShopEditor(player);
                 return true;
             }
             if (args.length > 0) {
-                sender.sendMessage(msg("commands.shop-usage", "&cPenggunaan: /shop, /shop edit, atau /shop stop"));
+                sendConfiguredMessage(sender, msg("commands.shop-usage", "&cPenggunaan: /shop, /shop edit, atau /shop stop"));
                 return true;
             }
             if (!(sender instanceof Player player)) {
-                sender.sendMessage(msg("commands.player-only", "&cShop hanya bisa dibuka oleh pemain."));
+                sendConfiguredMessage(sender, msg("commands.player-only", "&cShop hanya bisa dibuka oleh pemain."));
                 return true;
             }
             if (!isShopActive()) {
-                player.sendMessage(msg("shop.not-active", "&cShop event sedang tidak aktif."));
+                sendConfiguredMessage(player, msg("shop.not-active", "&cShop event sedang tidak aktif."));
                 return true;
             }
             openShop(player);
@@ -222,7 +222,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         }
 
         if (!sender.hasPermission("havoc.admin")) {
-            sender.sendMessage(msg("commands.no-permission", "&cKamu tidak punya izin."));
+            sendConfiguredMessage(sender, msg("commands.no-permission", "&cKamu tidak punya izin."));
             return true;
         }
         if (args.length > 0 && args[0].equalsIgnoreCase("reload")) {
@@ -230,15 +230,15 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             mergeDefaults(getConfig(), org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new java.io.InputStreamReader(getResource("config.yml"))));
             saveConfig();
             loadMessages();
-            sender.sendMessage(msg("commands.reload", "&aConfig dan message.yml berhasil di-reload."));
+            sendConfiguredMessage(sender, msg("commands.reload", "&aConfig dan message.yml berhasil di-reload."));
             return true;
         }
         if (args.length >= 1 && args[0].equalsIgnoreCase("protect")) {
             if (args.length != 3 || !args[1].equalsIgnoreCase("disable")) {
-                sender.sendMessage(msg("protection.usage", "&cGunakan /rq protect disable <player>")); return true;
+                sendConfiguredMessage(sender, msg("protection.usage", "&cGunakan /rq protect disable <player>")); return true;
             }
             UUID id = Bukkit.getOfflinePlayer(args[2]).getUniqueId();
-            if (protectionDisabled.contains(id)) { sender.sendMessage(msg("protection.already-disabled", "&eProtection sudah dinonaktifkan permanen.")); return true; }
+            if (protectionDisabled.contains(id)) { sendConfiguredMessage(sender, msg("protection.already-disabled", "&eProtection sudah dinonaktifkan permanen.")); return true; }
             protectionDisabled.add(id); protectionEnds.remove(id); protectionOffline.remove(id);
             BossBar bar = protectionBars.remove(id); if (bar != null) bar.removeAll();
             List<String> seen = data.getStringList("protection.seen");
@@ -246,7 +246,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             data.set("protection.seen", seen); saveData();
             Player online = Bukkit.getPlayer(id);
             if (online != null) online.sendMessage(msg("protection.disabled-target", "&cProtection akunmu dinonaktifkan permanen oleh admin."));
-            sender.sendMessage(msg("protection.disabled", "&aProtection %player% dinonaktifkan permanen.").replace("%player%", args[2]));
+            sendConfiguredMessage(sender, msg("protection.disabled", "&aProtection %player% dinonaktifkan permanen.").replace("%player%", args[2]));
             return true;
         }
         if (args.length == 1 && args[0].equalsIgnoreCase("war")) { startWar(sender); return true; }
@@ -254,13 +254,13 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             if (args.length == 2 && args[1].equalsIgnoreCase("nsc")) { startRoleplay(sender, "normal"); return true; }
             if (args.length == 2 && args[1].equalsIgnoreCase("sc")) { startRoleplay(sender, "script"); return true; }
             if (args.length == 2 && args[1].equalsIgnoreCase("done")) { finishRoleplay(sender); return true; }
-            sender.sendMessage(msg("roleplay.usage", "&cGunakan /rq rp <nsc|sc|done>")); return true;
+            sendConfiguredMessage(sender, msg("roleplay.usage", "&cGunakan /rq rp <nsc|sc|done>")); return true;
         }
         if (args.length >= 2 && args[0].equalsIgnoreCase("tp")) {
-            if (!(sender instanceof Player p)) { sender.sendMessage(msg("commands.player-only", "&cCommand ini hanya bisa digunakan pemain.")); return true; }
+            if (!(sender instanceof Player p)) { sendConfiguredMessage(sender, msg("commands.player-only", "&cCommand ini hanya bisa digunakan pemain.")); return true; }
             if (args[1].equalsIgnoreCase("all")) { startMassTeleport(sender, p.getLocation().clone()); return true; }
             Player target = Bukkit.getPlayerExact(args[1]);
-            if (target == null) sender.sendMessage(msg("commands.player-not-found", "&cPlayer tidak ditemukan atau sedang offline."));
+            if (target == null) sendConfiguredMessage(sender, msg("commands.player-not-found", "&cPlayer tidak ditemukan atau sedang offline."));
             else startMassTeleport(sender, p.getLocation().clone(), Collections.singletonList(target));
             return true;
         }
@@ -268,9 +268,13 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             if (args[1].equalsIgnoreCase("all")) startTeleportBack(sender, new ArrayList<>(Bukkit.getOnlinePlayers()));
             else {
                 Player target = Bukkit.getPlayerExact(args[1]);
-                if (target == null) sender.sendMessage(msg("commands.player-not-found", "&cPlayer tidak ditemukan atau sedang offline."));
+                if (target == null) sendConfiguredMessage(sender, msg("commands.player-not-found", "&cPlayer tidak ditemukan atau sedang offline."));
                 else startTeleportBack(sender, Collections.singletonList(target));
             }
+            return true;
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("shop") && args[1].equalsIgnoreCase("stop")) {
+            stopShopEvent(sender);
             return true;
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("shop") && args[1].equalsIgnoreCase("start")) {
@@ -281,12 +285,12 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             String type = args[1].toLowerCase(Locale.ROOT);
             String action = args[2].toLowerCase(Locale.ROOT);
             if (!type.equals("mending") && !type.equals("totem")) {
-                sender.sendMessage(msg("commands.event-usage", "&cGunakan: /requiem event <mending|totem> <start|stop>"));
+                sendConfiguredMessage(sender, msg("commands.event-usage", "&cGunakan: /requiem event <mending|totem> <start|stop>"));
                 return true;
             }
             if (action.equals("stop")) stopBoost(type, sender);
             else if (action.equals("start")) startBoost(type, sender);
-            else sender.sendMessage(msg("commands.event-usage", "&cGunakan: /requiem event <mending|totem> <start|stop>"));
+            else sendConfiguredMessage(sender, msg("commands.event-usage", "&cGunakan: /requiem event <mending|totem> <start|stop>"));
             return true;
         }
         if (args.length >= 2 && args[0].equalsIgnoreCase("tpall")) {
@@ -296,16 +300,16 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                     double y = Double.parseDouble(args[2]);
                     double z = Double.parseDouble(args[3]);
                     World world = sender instanceof Player player ? player.getWorld() : Bukkit.getWorld(getConfig().getString("teleport.world", "world"));
-                    if (world == null) { sender.sendMessage(msg("commands.world-not-found", "&cWorld tujuan tidak ditemukan.")); return true; }
+                    if (world == null) { sendConfiguredMessage(sender, msg("commands.world-not-found", "&cWorld tujuan tidak ditemukan.")); return true; }
                     startMassTeleport(sender, new Location(world, x, y, z));
                 } catch (NumberFormatException ex) {
-                    sender.sendMessage(msg("commands.invalid-coordinates", "&cKoordinat harus berupa angka. Gunakan /requiem tpall <x> <y> <z> atau /requiem tpall <player>"));
+                    sendConfiguredMessage(sender, msg("commands.invalid-coordinates", "&cKoordinat harus berupa angka. Gunakan /requiem tpall <x> <y> <z> atau /requiem tpall <player>"));
                 }
                 return true;
             }
             if (args.length == 2 && args[1].equalsIgnoreCase("here")) {
                 if (!(sender instanceof Player player)) {
-                    sender.sendMessage(msg("commands.player-only", "&cCommand ini hanya bisa digunakan pemain."));
+                    sendConfiguredMessage(sender, msg("commands.player-only", "&cCommand ini hanya bisa digunakan pemain."));
                     return true;
                 }
                 startMassTeleport(sender, player.getLocation().clone());
@@ -313,19 +317,19 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             }
             if (args.length == 2) {
                 Player target = Bukkit.getPlayerExact(args[1]);
-                if (target == null) sender.sendMessage(msg("commands.player-not-found", "&cPlayer tidak ditemukan atau sedang offline."));
+                if (target == null) sendConfiguredMessage(sender, msg("commands.player-not-found", "&cPlayer tidak ditemukan atau sedang offline."));
                 else startMassTeleport(sender, target.getLocation().clone());
                 return true;
             }
-            sender.sendMessage(msg("commands.tpall-usage", "&cGunakan: /requiem tpall <x> <y> <z> atau /requiem tpall <player|here>"));
+            sendConfiguredMessage(sender, msg("commands.tpall-usage", "&cGunakan: /requiem tpall <x> <y> <z> atau /requiem tpall <player|here>"));
             return true;
         }
         if (args.length > 0) {
-            sender.sendMessage(msg("commands.havoc-usage", "&cPenggunaan: /requiem [reload|event|roleplay|tpall]"));
+            sendConfiguredMessage(sender, msg("commands.havoc-usage", "&cPenggunaan: /requiem [reload|event|roleplay|tpall]"));
             return true;
         }
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(msg("commands.player-only", "&cCommand ini hanya bisa digunakan pemain."));
+            sendConfiguredMessage(sender, msg("commands.player-only", "&cCommand ini hanya bisa digunakan pemain."));
             return true;
         }
         openMain(player);
@@ -353,7 +357,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         if (args.length == 2 && args[0].equalsIgnoreCase("rp")) return Arrays.asList("nsc", "sc", "done");
         if (args.length == 2 && (args[0].equalsIgnoreCase("tp") || args[0].equalsIgnoreCase("tpback"))) { List<String> names = new ArrayList<>(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList()); names.add("all"); return names; }
         if (args.length == 2 && args[0].equalsIgnoreCase("event")) return Arrays.asList("mending", "totem");
-        if (args.length == 2 && args[0].equalsIgnoreCase("shop")) return Collections.singletonList("start");
+        if (args.length == 2 && args[0].equalsIgnoreCase("shop")) return Arrays.asList("start", "stop");
         if (args.length == 3 && args[0].equalsIgnoreCase("event")) return Arrays.asList("start", "stop");
         if (args.length == 2 && args[0].equalsIgnoreCase("tpall")) { List<String> names = new ArrayList<>(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList()); names.add("here"); return names; }
         return Collections.emptyList();
@@ -400,11 +404,11 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
 
     private void startWar(CommandSender sender) {
         if (warRunning) {
-            sender.sendMessage(msg("war.busy", "&cCountdown perang sedang berjalan."));
+            sendConfiguredMessage(sender, msg("war.busy", "&cCountdown perang sedang berjalan."));
             return;
         }
         warRunning = true;
-        Bukkit.broadcastMessage(msg("war.announcement", "&c[ʀᴇǫᴜɪᴇᴍ] Countdown perang dimulai!"));
+        broadcastConfiguredMessage(msg("war.announcement", "&c[ʀᴇǫᴜɪᴇᴍ] Countdown perang dimulai!"));
         warTask = new BukkitRunnable() {
             private int count = 5;
             @Override public void run() {
@@ -423,35 +427,35 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                             msg("war.start.subtitle", "&cBertarunglah!"), 10, 60, 10);
                     player.getWorld().strikeLightningEffect(player.getLocation());
                 }
-                playConfiguredSound("war-start", Bukkit.getOnlinePlayers());
-                Bukkit.broadcastMessage(msg("war.started-announcement", "&c[ʀᴇǫᴜɪᴇᴍ] PERANG DIMULAI!"));
+                playConfiguredSound("war-start", Bukkit.getOnlinePlayers());\n                playConfiguredSound("war-end", Bukkit.getOnlinePlayers());
+                broadcastConfiguredMessage(msg("war.started-announcement", "&c[ʀᴇǫᴜɪᴇᴍ] PERANG DIMULAI!"));
                 warRunning = false;
                 warTask = null;
                 cancel();
             }
         }.runTaskTimer(this, 0L, 20L);
-        sender.sendMessage(msg("war.started", "&aCountdown perang dimulai."));
+        sendConfiguredMessage(sender, msg("war.started", "&aCountdown perang dimulai."));
     }
 
     private void startRoleplay(CommandSender sender, String mode) {
         String root = mode.equals("script") ? "roleplay.script." : "roleplay.";
-        Bukkit.broadcastMessage(msg(root + "announcement", "&5[ʀᴇǫᴜɪᴇᴍ] &dEvent Roleplay dimulai!"));
+        broadcastConfiguredMessage(msg(root + "announcement", "&5[ʀᴇǫᴜɪᴇᴍ] &dEvent Roleplay dimulai!"));
         for (Player online : Bukkit.getOnlinePlayers()) online.sendTitle(msg(root + "title", "&5ROLEPLAY"), msg(root + "subtitle", "&dPersiapkan karakter kalian!"), 10, 60, 10);
         playConfiguredSound(mode.equals("script") ? "roleplay-script" : "roleplay", Bukkit.getOnlinePlayers());
         chatDisabled = true;
-        Bukkit.broadcastMessage(msg("chat.disabled", "&cChat publik dinonaktifkan."));
-        sender.sendMessage(msg("roleplay.started", "&aRoleplay berhasil dimulai."));
+        broadcastConfiguredMessage(msg("chat.disabled", "&cChat publik dinonaktifkan."));
+        sendConfiguredMessage(sender, msg("roleplay.started", "&aRoleplay berhasil dimulai."));
     }
     private void finishRoleplay(CommandSender sender) {
         for (Player p : Bukkit.getOnlinePlayers()) p.sendTitle(msg("roleplay.done.title", "&aROLEPLAY SELESAI"), msg("roleplay.done.subtitle", "&fTerima kasih telah berpartisipasi."), 10, 60, 10);
         playConfiguredSound("roleplay-done", Bukkit.getOnlinePlayers());
         chatDisabled = false;
-        Bukkit.broadcastMessage(msg("chat.enabled", "&aChat publik diaktifkan."));
-        sender.sendMessage(msg("roleplay.done.started", "&aRoleplay ditandai selesai."));
+        broadcastConfiguredMessage(msg("chat.enabled", "&aChat publik diaktifkan."));
+        sendConfiguredMessage(sender, msg("roleplay.done.started", "&aRoleplay ditandai selesai."));
     }
     private void startTeleportBack(CommandSender sender, List<Player> requestedPlayers) {
         if (teleportRunning) {
-            sender.sendMessage(msg("teleport.busy", "&cʀᴇǫᴜɪᴇᴍ Teleport sedang berjalan."));
+            sendConfiguredMessage(sender, msg("teleport.busy", "&cʀᴇǫᴜɪᴇᴍ Teleport sedang berjalan."));
             return;
         }
         Map<UUID, Location> destinations = new LinkedHashMap<>();
@@ -462,11 +466,11 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                 recipients.add(player);
                 destinations.put(player.getUniqueId(), previous.clone());
             } else {
-                player.sendMessage(msg("teleport.no-back", "&cLokasi sebelumnya tidak ditemukan."));
+                sendConfiguredMessage(player, msg("teleport.no-back", "&cLokasi sebelumnya tidak ditemukan."));
             }
         }
         if (recipients.isEmpty()) {
-            sender.sendMessage(msg("teleport.no-back", "&cTidak ada lokasi sebelumnya yang tersimpan."));
+            sendConfiguredMessage(sender, msg("teleport.no-back", "&cTidak ada lokasi sebelumnya yang tersimpan."));
             return;
         }
 
@@ -482,7 +486,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         int levitationDuration = Math.max(0, getConfig().getInt("teleport.effects.levitation.duration-seconds", 3));
         int levitationLevel = Math.max(0, getConfig().getInt("teleport.effects.levitation.amplifier", 0));
         applyTeleportEffects(recipients);
-        Bukkit.broadcastMessage(msg("teleport.back-announcement", "&6[ʀᴇǫᴜɪᴇᴍ] Mengembalikan pemain ke lokasi sebelumnya."));
+        broadcastConfiguredMessage(msg("teleport.back-announcement", "&6[ʀᴇǫᴜɪᴇᴍ] Mengembalikan pemain ke lokasi sebelumnya."));
         int speed = Math.max(1, getConfig().getInt("teleport.actionbar.typing-speed-ticks", 2));
         int pause = Math.max(0, getConfig().getInt("teleport.actionbar.pause-between-ticks", 20));
         teleportTask = new BukkitRunnable() {
@@ -502,7 +506,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                             player.teleport(destination);
                             previousLocations.remove(player.getUniqueId());
                             data.set("teleport.previous." + player.getUniqueId(), null);
-                            player.sendMessage(msg("teleport.back", "&aKembali ke lokasi sebelumnya."));
+                            sendConfiguredMessage(player, msg("teleport.back", "&aKembali ke lokasi sebelumnya."));
                         }
                     }
                     saveData();
@@ -512,7 +516,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                     int stay = Math.max(0, getConfig().getInt("teleport.completion.stay", 50));
                     int fadeOut = Math.max(0, getConfig().getInt("teleport.completion.fade-out", 10));
                     for (Player player : recipients) if (player.isOnline()) player.sendTitle(title, subtitle, fadeIn, stay, fadeOut);
-                    Bukkit.broadcastMessage(msg("teleport.back-completed-announcement", "&a[ʀᴇǫᴜɪᴇᴍ] Pemain berhasil dikembalikan."));
+                    broadcastConfiguredMessage(msg("teleport.back-completed-announcement", "&a[ʀᴇǫᴜɪᴇᴍ] Pemain berhasil dikembalikan."));\n                    playConfiguredSound("tpback-end", recipients);
                     teleportRunning = false;
                     teleportTask = null;
                     cancel();
@@ -537,8 +541,8 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
 
     private void teleportBack(Player player) {
         Location previous = previousLocations.remove(player.getUniqueId());
-        if (previous == null || previous.getWorld() == null) { player.sendMessage(msg("teleport.no-back", "&cLokasi sebelumnya tidak ditemukan.")); return; }
-        player.teleport(previous); player.sendMessage(msg("teleport.back", "&aKembali ke lokasi sebelumnya."));
+        if (previous == null || previous.getWorld() == null) { sendConfiguredMessage(player, msg("teleport.no-back", "&cLokasi sebelumnya tidak ditemukan.")); return; }
+        player.teleport(previous); sendConfiguredMessage(player, msg("teleport.back", "&aKembali ke lokasi sebelumnya."));
         data.set("teleport.previous." + player.getUniqueId(), null); saveData();
     }
 
@@ -556,7 +560,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             if (!isShopActive()) {
                 e.setCancelled(true);
                 p.closeInventory();
-                p.sendMessage(msg("shop.closed", "&cShop event sudah berakhir."));
+                sendConfiguredMessage(p, msg("shop.closed", "&cShop event sudah berakhir."));
             }
             return;
         }
@@ -577,7 +581,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             else if (e.getRawSlot() == 13) { p.closeInventory(); startRoleplay(p, "script"); }
             else if (e.getRawSlot() == 14) { p.closeInventory(); finishRoleplay(p); }
             else if (e.getRawSlot() == 15) { p.closeInventory(); startRoleplay(p, "normal"); }
-            else if (e.getRawSlot() == 16) { chatDisabled = !chatDisabled; Bukkit.broadcastMessage(msg(chatDisabled ? "chat.disabled" : "chat.enabled", chatDisabled ? "&cChat publik dinonaktifkan." : "&aChat publik diaktifkan.")); openMain(p); }
+            else if (e.getRawSlot() == 16) { chatDisabled = !chatDisabled; broadcastConfiguredMessage(msg(chatDisabled ? "chat.disabled" : "chat.enabled", chatDisabled ? "&cChat publik dinonaktifkan." : "&aChat publik diaktifkan.")); openMain(p); }
             else if (e.getRawSlot() == 22) { p.closeInventory(); startTeleportBack(p, new ArrayList<>(Bukkit.getOnlinePlayers())); }
             return;
         }
@@ -666,7 +670,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
 
     private void stopShopEvent(CommandSender sender) {
         if (!isShopActive()) {
-            sender.sendMessage(msg("shop.not-active", "&cBarter Shop event sedang tidak aktif."));
+            sendConfiguredMessage(sender, msg("shop.not-active", "&cBarter Shop event sedang tidak aktif."));
             return;
         }
 
@@ -684,13 +688,13 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             Player viewer = Bukkit.getPlayer(viewerId);
             if (viewer != null) {
                 viewer.closeInventory();
-                viewer.sendMessage(msg("shop.stopped-viewer", "&cBarter Shop event dihentikan oleh admin."));
+                sendConfiguredMessage(viewer, msg("shop.stopped-viewer", "&cBarter Shop event dihentikan oleh admin."));
             }
         }
         activeShopViewers.clear();
 
-        Bukkit.broadcastMessage(msg("shop.event.stopped-announcement", "&c[ʀᴇǫᴜɪᴇᴍ] Barter Shop dihentikan oleh admin."));
-        sender.sendMessage(msg("shop.stopped", "&aBarter Shop event berhasil dihentikan."));
+        broadcastConfiguredMessage(msg("shop.event.stopped-announcement", "&c[ʀᴇǫᴜɪᴇᴍ] Barter Shop dihentikan oleh admin."));\n        playConfiguredSound("shop-close", Bukkit.getOnlinePlayers());
+        sendConfiguredMessage(sender, msg("shop.stopped", "&aBarter Shop event berhasil dihentikan."));
     }
 
     private void startShopEvent(CommandSender starter) {
@@ -700,7 +704,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         if (shopBossBar != null) shopBossBar.removeAll();
         shopBossBar = Bukkit.createBossBar("", BarColor.GREEN, BarStyle.SOLID);
         Bukkit.getOnlinePlayers().forEach(shopBossBar::addPlayer);
-        Bukkit.broadcastMessage(msg("shop.event.announcement", "&a[ʀᴇǫᴜɪᴇᴍ] Barter Shop dibuka!"));
+        broadcastConfiguredMessage(msg("shop.event.announcement", "&a[ʀᴇǫᴜɪᴇᴍ] Barter Shop dibuka!"));
         String title = msg("shop.event.title", "&aBARTER SHOP");
         String subtitle = msg("shop.event.subtitle", "&eGunakan /shop untuk barter!");
         for (Player online : Bukkit.getOnlinePlayers()) online.sendTitle(title, subtitle, 10, 60, 10);
@@ -714,7 +718,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                     if (shopBossBar != null) shopBossBar.removeAll();
                     shopBossBar = null;
                     shopTimerTask = null;
-                    Bukkit.broadcastMessage(msg("shop.event.ended-announcement", "&c[ʀᴇǫᴜɪᴇᴍ] Barter Shop telah ditutup."));
+                    broadcastConfiguredMessage(msg("shop.event.ended-announcement", "&c[ʀᴇǫᴜɪᴇᴍ] Barter Shop telah ditutup."));\n                    playConfiguredSound("shop-close", Bukkit.getOnlinePlayers());
                     for (UUID viewerId : new HashSet<>(activeShopViewers)) {
                         Player viewer = Bukkit.getPlayer(viewerId);
                         if (viewer != null) viewer.closeInventory();
@@ -731,12 +735,12 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             }
         }.runTaskTimer(this, 0L, 20L);
         starter.sendMessage(msg("shop.event.started", "&aBarter Shop event berhasil dimulai. Semua pemain sekarang bisa memakai /shop."));
-        playConfiguredSound("shop", Bukkit.getOnlinePlayers());
+        playConfiguredSound("shop-open", Bukkit.getOnlinePlayers());
     }
 
     private void openShop(Player p) {
         if (!isShopActive()) {
-            p.sendMessage(msg("shop.not-active", "&cShop event sedang tidak aktif."));
+            sendConfiguredMessage(p, msg("shop.not-active", "&cShop event sedang tidak aktif."));
             return;
         }
 
@@ -760,7 +764,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         }
 
         if (recipes.isEmpty()) {
-            p.sendMessage(msg("shop.no-trades", "&cBelum ada trade yang tersedia. Admin bisa mengaturnya dengan /shop edit."));
+            sendConfiguredMessage(p, msg("shop.no-trades", "&cBelum ada trade yang tersedia. Admin bisa mengaturnya dengan /shop edit."));
             return;
         }
 
@@ -785,7 +789,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         activeBoosts.put(type, boost);
         BukkitTask previousTask = boostTasks.remove(type);
         if (previousTask != null) previousTask.cancel();
-        Bukkit.broadcastMessage(msg("events." + type + ".announcement", ""));
+        broadcastConfiguredMessage(msg("events." + type + ".announcement", ""));
         String title = msg("events." + type + ".title", "");
         String subtitle = msg("events." + type + ".subtitle", "");
         for (Player online : Bukkit.getOnlinePlayers()) online.sendTitle(title, subtitle, 10, 60, 10);
@@ -809,7 +813,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                     bar.removeAll();
                     bossBars.remove(type);
                     boostTasks.remove(type);
-                    Bukkit.broadcastMessage(msg("events." + type + ".ended-announcement", "&c[ʀᴇǫᴜɪᴇᴍ] Event " + type + " telah berakhir."));
+                    broadcastConfiguredMessage(msg("events." + type + ".ended-announcement", "&c[ʀᴇǫᴜɪᴇᴍ] Event " + type + " telah berakhir."));
                     cancel();
                     return;
                 }
@@ -835,11 +839,11 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         BossBar bar = bossBars.remove(type);
         if (bar != null) bar.removeAll();
         if (end == null) {
-            sender.sendMessage(msg("events." + type + ".not-active", "&cEvent " + type + " sedang tidak aktif."));
+            sendConfiguredMessage(sender, msg("events." + type + ".not-active", "&cEvent " + type + " sedang tidak aktif."));
             return;
         }
-        Bukkit.broadcastMessage(msg("events." + type + ".stopped-announcement", "&c[ʀᴇǫᴜɪᴇᴍ] Event " + type + " dihentikan oleh admin."));
-        sender.sendMessage(msg("events." + type + ".stopped", "&aEvent " + type + " berhasil dihentikan."));
+        broadcastConfiguredMessage(msg("events." + type + ".stopped-announcement", "&c[ʀᴇǫᴜɪᴇᴍ] Event " + type + " dihentikan oleh admin."));
+        sendConfiguredMessage(sender, msg("events." + type + ".stopped", "&aEvent " + type + " berhasil dihentikan."));
     }
 
     private void startMassTeleport(CommandSender sender, Location destination) {
@@ -848,14 +852,14 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
 
     private void startMassTeleport(CommandSender sender, Location destination, List<Player> requestedPlayers) {
         if (teleportRunning) {
-            sender.sendMessage(msg("teleport.busy", "&cʀᴇǫᴜɪᴇᴍ Teleport sedang berjalan."));
+            sendConfiguredMessage(sender, msg("teleport.busy", "&cʀᴇǫᴜɪᴇᴍ Teleport sedang berjalan."));
             return;
         }
         List<String> actionbarMessages = this.messages.getStringList("teleport.actionbar.messages");
         if (actionbarMessages.isEmpty()) actionbarMessages = Arrays.asList("&6Incoming transmission...", "&fAll players are being summoned.", "&cPrepare for teleportation...");
         final List<String> sequence = new ArrayList<>(actionbarMessages);
         final List<Player> recipients = new ArrayList<>(requestedPlayers);
-        if (recipients.isEmpty()) { sender.sendMessage(msg("teleport.no-players", "&cTidak ada player online.")); return; }
+        if (recipients.isEmpty()) { sendConfiguredMessage(sender, msg("teleport.no-players", "&cTidak ada player online.")); return; }
         teleportRunning = true;
         final long teleportStartedAt = System.currentTimeMillis();
         final long minimumDelayMillis = Math.max(0, getConfig().getInt("teleport.delay-seconds", 10)) * 1000L;
@@ -864,7 +868,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         int levitationDuration = Math.max(0, getConfig().getInt("teleport.effects.levitation.duration-seconds", 3));
         int levitationLevel = Math.max(0, getConfig().getInt("teleport.effects.levitation.amplifier", 0));
         applyTeleportEffects(recipients);
-        Bukkit.broadcastMessage(msg("teleport.announcement", "&6[ʀᴇǫᴜɪᴇᴍ] ʀᴇǫᴜɪᴇᴍ Teleport dimulai."));
+        broadcastConfiguredMessage(msg("teleport.announcement", "&6[ʀᴇǫᴜɪᴇᴍ] ʀᴇǫᴜɪᴇᴍ Teleport dimulai."));
         int speed = Math.max(1, getConfig().getInt("teleport.actionbar.typing-speed-ticks", 2));
         int pause = Math.max(0, getConfig().getInt("teleport.actionbar.pause-between-ticks", 20));
         teleportTask = new BukkitRunnable() {
@@ -883,7 +887,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                         previousLocations.put(player.getUniqueId(), player.getLocation().clone());
                         frozenPlayers.remove(player.getUniqueId());
                         player.teleport(destination);
-                        player.sendMessage(msg("teleport.single", "&aKamu telah diteleportasikan."));
+                        sendConfiguredMessage(player, msg("teleport.single", "&aKamu telah diteleportasikan."));
                     }
                     saveData();
                     String title = msg("teleport.completion.title", "&c&lʀᴇǫᴜɪᴇᴍ");
@@ -892,7 +896,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                     int stay = Math.max(0, getConfig().getInt("teleport.completion.stay", 50));
                     int fadeOut = Math.max(0, getConfig().getInt("teleport.completion.fade-out", 10));
                     for (Player player : recipients) if (player.isOnline()) player.sendTitle(title, subtitle, fadeIn, stay, fadeOut);
-                    Bukkit.broadcastMessage(msg("teleport.completed-announcement", "&a[ʀᴇǫᴜɪᴇᴍ] Semua player berhasil diteleportasikan."));
+                    broadcastConfiguredMessage(msg("teleport.completed-announcement", "&a[ʀᴇǫᴜɪᴇᴍ] Semua player berhasil diteleportasikan."));\n                    playConfiguredSound("tpall-end", recipients);
                     teleportRunning = false;
                     teleportTask = null;
                     cancel();
@@ -971,11 +975,11 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         new BukkitRunnable(){@Override public void run(){
             if(!player.isOnline()||!protectionEnds.containsKey(id)){cancel();return;}
             long left=Math.max(0L,protectionEnds.get(id)-System.currentTimeMillis());
-            if(left<=0L){protectionEnds.remove(id);protectionBars.remove(id);bar.removeAll();player.sendMessage(msg("protection.ended","&ePerlindungan pemain baru telah berakhir."));protectionOffline.put(id,0L);saveData();cancel();return;}
+            if(left<=0L){protectionEnds.remove(id);protectionBars.remove(id);bar.removeAll();sendConfiguredMessage(player, msg("protection.ended","&ePerlindungan pemain baru telah berakhir."));protectionOffline.put(id,0L);saveData();cancel();return;}
             long sec=(left+999L)/1000L;bar.setTitle(color(msg("protection.bossbar","&aPerlindungan pemain baru")+" &f"+String.format(Locale.ROOT,"%02d:%02d:%02d",sec/3600,(sec%3600)/60,sec%60)));
             bar.setProgress(Math.max(0.0,Math.min(1.0,left/(Math.max(1,getConfig().getInt("protection.duration-seconds",7200))*1000.0))));
         }}.runTaskTimer(this,0L,20L);
-        player.sendMessage(msg("protection.started","&aPerlindungan pemain baru aktif selama 2 jam."));saveData();
+        sendConfiguredMessage(player, msg("protection.started","&aPerlindungan pemain baru aktif selama 2 jam."));saveData();
     }
     @EventHandler public void onProtectedDamage(org.bukkit.event.entity.EntityDamageByEntityEvent e) {
         if(!(e.getEntity() instanceof Player victim))return; Player attacker=null;
