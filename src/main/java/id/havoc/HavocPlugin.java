@@ -63,8 +63,8 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
     @Override public void onEnable() {
         saveDefaultConfig();
         loadMessages();
-        Objects.requireNonNull(getCommand("havoc")).setExecutor(this);
-        Objects.requireNonNull(getCommand("havoc")).setTabCompleter(this);
+        Objects.requireNonNull(getCommand("requiem")).setExecutor(this);
+        Objects.requireNonNull(getCommand("requiem")).setTabCompleter(this);
         Objects.requireNonNull(getCommand("shop")).setExecutor(this);
         Objects.requireNonNull(getCommand("shop")).setTabCompleter(this);
         getServer().getPluginManager().registerEvents(this, this);
@@ -139,12 +139,12 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
             String type = args[1].toLowerCase(Locale.ROOT);
             String action = args[2].toLowerCase(Locale.ROOT);
             if (!type.equals("mending") && !type.equals("totem")) {
-                sender.sendMessage(msg("commands.event-usage", "&cGunakan: /havoc event <mending|totem> <start|stop>"));
+                sender.sendMessage(msg("commands.event-usage", "&cGunakan: /requiem event <mending|totem> <start|stop>"));
                 return true;
             }
             if (action.equals("stop")) stopBoost(type, sender);
             else if (action.equals("start")) startBoost(type, sender);
-            else sender.sendMessage(msg("commands.event-usage", "&cGunakan: /havoc event <mending|totem> <start|stop>"));
+            else sender.sendMessage(msg("commands.event-usage", "&cGunakan: /requiem event <mending|totem> <start|stop>"));
             return true;
         }
         if (args.length >= 2 && args[0].equalsIgnoreCase("tpall")) {
@@ -157,7 +157,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                     if (world == null) { sender.sendMessage(msg("commands.world-not-found", "&cWorld tujuan tidak ditemukan.")); return true; }
                     startMassTeleport(sender, new Location(world, x, y, z));
                 } catch (NumberFormatException ex) {
-                    sender.sendMessage(msg("commands.invalid-coordinates", "&cKoordinat harus berupa angka. Gunakan /havoc tpall <x> <y> <z> atau /havoc tpall <player>"));
+                    sender.sendMessage(msg("commands.invalid-coordinates", "&cKoordinat harus berupa angka. Gunakan /requiem tpall <x> <y> <z> atau /requiem tpall <player>"));
                 }
                 return true;
             }
@@ -175,11 +175,11 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                 else startMassTeleport(sender, target.getLocation().clone());
                 return true;
             }
-            sender.sendMessage(msg("commands.tpall-usage", "&cGunakan: /havoc tpall <x> <y> <z> atau /havoc tpall <player|here>"));
+            sender.sendMessage(msg("commands.tpall-usage", "&cGunakan: /requiem tpall <x> <y> <z> atau /requiem tpall <player|here>"));
             return true;
         }
         if (args.length > 0) {
-            sender.sendMessage(msg("commands.havoc-usage", "&cPenggunaan: /havoc [reload|event|roleplay|tpall]"));
+            sender.sendMessage(msg("commands.havoc-usage", "&cPenggunaan: /requiem [reload|event|roleplay|tpall]"));
             return true;
         }
         if (!(sender instanceof Player player)) {
