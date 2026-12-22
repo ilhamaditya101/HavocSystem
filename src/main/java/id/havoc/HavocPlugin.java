@@ -128,6 +128,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         boostTasks.values().forEach(BukkitTask::cancel);
         boostTasks.clear();
         if (teleportTask != null) teleportTask.cancel();
+        frozenPlayers.clear();
         if (shopBossBar != null) shopBossBar.removeAll();
         if (shopTimerTask != null) shopTimerTask.cancel();
         if (warTask != null) warTask.cancel();
@@ -939,7 +940,9 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         if (chatDisabled && !e.getPlayer().hasPermission("havoc.admin")) { e.setCancelled(true); Player player=e.getPlayer(); String blocked=msg("chat.blocked", "&cChat publik sedang dinonaktifkan."); Bukkit.getScheduler().runTask(this, () -> player.sendMessage(blocked)); }
     }
     @EventHandler public void onPlayerQuit(org.bukkit.event.player.PlayerQuitEvent e) {
-        UUID id=e.getPlayer().getUniqueId(); Long end=protectionEnds.remove(id);
+        UUID id=e.getPlayer().getUniqueId();
+        frozenPlayers.remove(id);
+        Long end=protectionEnds.remove(id);
         if(end!=null) protectionOffline.put(id,Math.max(0L,end-System.currentTimeMillis()));
         BossBar bar=protectionBars.remove(id); if(bar!=null)bar.removeAll(); saveData();
     }
