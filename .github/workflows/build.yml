@@ -1,4 +1,4 @@
-name: Build Requiem
+name: Build Requiem (self protection opt-out)
 on:
   push:
     branches: [ "main", "master", "feature/havoc-1.2.0" ]
