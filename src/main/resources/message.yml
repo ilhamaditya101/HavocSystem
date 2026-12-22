@@ -173,6 +173,11 @@ bisikan:
   title: "&7ʙisikan"
   announcement: "&8[ʙisikan] &7%text%"
 protection:
+  usage: "&cGunakan /protect disable"
+  player-only: "&cCommand ini hanya bisa digunakan pemain."
+  already-disabled: "&eProtection akunmu sudah dinonaktifkan permanen."
+  not-active: "&eKamu tidak memiliki protection yang sedang aktif."
+  self-disabled: "&aProtection akunmu berhasil dinonaktifkan permanen."
   usage: "&cGunakan /protect disable <player>"
   already-disabled: "&eProtection pemain tersebut sudah dinonaktifkan permanen."
   disabled: "&aProtection %player% berhasil dinonaktifkan permanen."
