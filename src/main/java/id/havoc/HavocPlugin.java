@@ -434,7 +434,8 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                             msg("war.start.subtitle", "&cBertarunglah!"), 10, 60, 10);
                     player.getWorld().strikeLightningEffect(player.getLocation());
                 }
-                playConfiguredSound("war-start", Bukkit.getOnlinePlayers());\n                playConfiguredSound("war-end", Bukkit.getOnlinePlayers());
+                playConfiguredSound("war-start", Bukkit.getOnlinePlayers());
+                playConfiguredSound("war-end", Bukkit.getOnlinePlayers());
                 broadcastConfiguredMessage(msg("war.started-announcement", "&c[ʀᴇǫᴜɪᴇᴍ] PERANG DIMULAI!"));
                 warRunning = false;
                 warTask = null;
@@ -525,7 +526,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                     int fadeOut = Math.max(0, getConfig().getInt("teleport.completion.fade-out", 10));
                     for (Player player : recipients) if (player.isOnline()) player.sendTitle(title, subtitle, fadeIn, stay, fadeOut);
                     broadcastConfiguredMessage(msg("teleport.back-completed-announcement", "&a[ʀᴇǫᴜɪᴇᴍ] Pemain berhasil dikembalikan."));
-                    playConfiguredSound("tpback-end", recipients);\n                    playConfiguredSound("tpback-end", recipients);
+                    playConfiguredSound("tpback-end", recipients);
                     teleportRunning = false;
                     teleportTask = null;
                     cancel();
@@ -702,7 +703,8 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         }
         activeShopViewers.clear();
 
-        broadcastConfiguredMessage(msg("shop.event.stopped-announcement", "&c[ʀᴇǫᴜɪᴇᴍ] Barter Shop dihentikan oleh admin."));\n        playConfiguredSound("shop-close", Bukkit.getOnlinePlayers());
+        broadcastConfiguredMessage(msg("shop.event.stopped-announcement", "&c[ʀᴇǫᴜɪᴇᴍ] Barter Shop dihentikan oleh admin."));
+        playConfiguredSound("shop-close", Bukkit.getOnlinePlayers());
         sendConfiguredMessage(sender, msg("shop.stopped", "&aBarter Shop event berhasil dihentikan."));
     }
 
@@ -727,7 +729,8 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                     if (shopBossBar != null) shopBossBar.removeAll();
                     shopBossBar = null;
                     shopTimerTask = null;
-                    broadcastConfiguredMessage(msg("shop.event.ended-announcement", "&c[ʀᴇǫᴜɪᴇᴍ] Barter Shop telah ditutup."));\n                    playConfiguredSound("shop-close", Bukkit.getOnlinePlayers());
+                    broadcastConfiguredMessage(msg("shop.event.ended-announcement", "&c[ʀᴇǫᴜɪᴇᴍ] Barter Shop telah ditutup."));
+                    playConfiguredSound("shop-close", Bukkit.getOnlinePlayers());
                     for (UUID viewerId : new HashSet<>(activeShopViewers)) {
                         Player viewer = Bukkit.getPlayer(viewerId);
                         if (viewer != null) viewer.closeInventory();
@@ -907,7 +910,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                     int fadeOut = Math.max(0, getConfig().getInt("teleport.completion.fade-out", 10));
                     for (Player player : recipients) if (player.isOnline()) player.sendTitle(title, subtitle, fadeIn, stay, fadeOut);
                     broadcastConfiguredMessage(msg("teleport.completed-announcement", "&a[ʀᴇǫᴜɪᴇᴍ] Semua player berhasil diteleportasikan."));
-                    playConfiguredSound("tpall-end", recipients);\n                    playConfiguredSound("tpall-end", recipients);
+                    playConfiguredSound("tpall-end", recipients);
                     teleportRunning = false;
                     teleportTask = null;
                     cancel();
