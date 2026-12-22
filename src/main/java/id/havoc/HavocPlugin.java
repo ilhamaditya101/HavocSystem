@@ -13,6 +13,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -30,6 +31,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
     private final Map<String, BukkitTask> boostTasks = new HashMap<>();
     private BukkitTask teleportTask;
     private boolean teleportRunning = false;
+    private final Set<UUID> teleportFrozen = new HashSet<>();
     private BossBar shopBossBar;
     private long shopEndsAt = 0L;
     private BukkitTask shopTimerTask;
@@ -77,6 +79,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         boostTasks.values().forEach(BukkitTask::cancel);
         boostTasks.clear();
         if (teleportTask != null) teleportTask.cancel();
+        teleportFrozen.clear();
         if (shopBossBar != null) shopBossBar.removeAll();
         if (shopTimerTask != null) shopTimerTask.cancel();
     }
@@ -306,6 +309,17 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         if (title.equals(editorTitle()) && e.getRawSlots().contains(4)) {
             e.setCancelled(true);
         }
+    }
+
+    // Kunci hanya sumbu horizontal. Perubahan Y dari efek Levitation tetap diizinkan.
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onTeleportFreezeMove(PlayerMoveEvent e) {
+        if (!teleportFrozen.contains(e.getPlayer().getUniqueId())) return;
+        Location from = e.getFrom();
+        Location to = e.getTo();
+        if (to == null) return;
+        if (from.getX() == to.getX() && from.getZ() == to.getZ()) return;
+        e.setTo(new Location(to.getWorld(), from.getX(), to.getY(), from.getZ(), to.getYaw(), to.getPitch()));
     }
 
     @EventHandler public void onPlayerJoin(PlayerJoinEvent e) {
@@ -552,6 +566,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
         final List<Player> recipients = new ArrayList<>(Bukkit.getOnlinePlayers());
         if (recipients.isEmpty()) { sender.sendMessage(msg("teleport.no-players", "&cTidak ada player online.")); return; }
         teleportRunning = true;
+        for (Player player : recipients) teleportFrozen.add(player.getUniqueId());
         final long teleportStartedAt = System.currentTimeMillis();
         final long minimumDelayMillis = Math.max(0, getConfig().getInt("teleport.delay-seconds", 10)) * 1000L;
         int darknessDuration = Math.max(0, getConfig().getInt("teleport.effects.darkness.duration-seconds", 5));
@@ -577,7 +592,10 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                         for (Player player : recipients) if (player.isOnline()) player.sendActionBar(finalMessage);
                         return;
                     }
-                    for (Player player : recipients) if (player.isOnline()) player.teleport(destination);
+                    for (Player player : recipients) {
+                        if (player.isOnline()) player.teleport(destination);
+                        teleportFrozen.remove(player.getUniqueId());
+                    }
                     String title = msg("teleport.completion.title", "&c&lHAVOC");
                     String subtitle = msg("teleport.completion.subtitle", "&fYou have been teleported!");
                     int fadeIn = Math.max(0, getConfig().getInt("teleport.completion.fade-in", 10));
@@ -585,6 +603,7 @@ public final class HavocPlugin extends JavaPlugin implements Listener, CommandEx
                     int fadeOut = Math.max(0, getConfig().getInt("teleport.completion.fade-out", 10));
                     for (Player player : recipients) if (player.isOnline()) player.sendTitle(title, subtitle, fadeIn, stay, fadeOut);
                     Bukkit.broadcastMessage(msg("teleport.completed-announcement", "&a[HAVOC] Semua player berhasil diteleportasikan."));
+                    teleportFrozen.clear();
                     teleportRunning = false;
                     teleportTask = null;
                     cancel();
